@@ -10,7 +10,7 @@ import { formatCertDate, safeFileName } from '../utils/certificateUtils';
 
 const ITEMS_PER_PAGE = 20;
 
-function CoursesPage({ user }) {
+function CoursesPage({ user, dashboardPeriod, onClearDashboardPeriod }) {
 
   const isHod = user?.role === 'hod';
 
@@ -137,6 +137,15 @@ const [uploadingMaterials, setUploadingMaterials] = useState(false);
     if (filterStartDate && courseDate) matchDateRange = matchDateRange && new Date(courseDate) >= new Date(filterStartDate);
     if (filterEndDate && courseDate)   matchDateRange = matchDateRange && new Date(courseDate) <= new Date(filterEndDate);
     const matchDept = !filterDeptId || deptCourseIds === null || deptCourseIds.has(c.id);
+    if (dashboardPeriod) {
+      const { year, firstMonth, monthCount, ratedOnly } = dashboardPeriod;
+      const periodDate = ratedOnly ? c.end_date || c.start_date || c.created_at : courseDate;
+      const date = periodDate ? new Date(periodDate) : null;
+      if (!date || date.getFullYear() !== year || date.getMonth() < firstMonth ||
+          date.getMonth() >= firstMonth + monthCount || (ratedOnly && !(Number(c.stars) > 0))) {
+        return false;
+      }
+    }
     return matchSearch && matchDateRange && matchDept;
   });
 
@@ -489,6 +498,15 @@ const fmtFileSize = (bytes) => {
 
   return (
     <div style={styles.page}>
+      {dashboardPeriod && (
+        <div className="lms-period-filter">
+          <span>{dashboardPeriod.ratedOnly ? 'Rated courses' : 'Courses'} · {dashboardPeriod.label} {dashboardPeriod.year}</span>
+          <button type="button" style={styles.clearFilterBtn} onClick={() => {
+            onClearDashboardPeriod();
+            setCurrentPage(1);
+          }}>Clear period</button>
+        </div>
+      )}
 
       {isHod && (
         <div style={styles.hodBanner}>
@@ -605,7 +623,7 @@ const fmtFileSize = (bytes) => {
                   const totalHours = (+course.duration_hours || 0) * attended;
                   const attRate    = enrolled > 0 ? Math.round(attended / enrolled * 100) + '%' : '—';
                   return (
-                    <tr key={course.id} style={styles.tr}>
+                    <tr key={course.id} className="lms-action-row" style={styles.tr}>
                       <td style={styles.td}>{(currentPage - 1) * ITEMS_PER_PAGE + i + 1}</td>
                       <td style={{ ...styles.td, width: '48px', padding: '8px 6px', textAlign: 'center' }}>
                         <TrainingTypeIcon type={course.training_type || 'Developmental'} />

@@ -424,7 +424,7 @@ function LearnersPage({ user }) {
               </thead>
               <tbody>
                 {paginated.map((learner, index) => (
-                  <tr key={learner.id} style={styles.tr}>
+                  <tr key={learner.id} className="lms-action-row" style={styles.tr}>
                     <td style={styles.td}>{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}</td>
                     <td style={styles.td}><span style={styles.empId}>{learner.emp_id}</span></td>
                     <td style={{ ...styles.td, minWidth: '180px' }}>

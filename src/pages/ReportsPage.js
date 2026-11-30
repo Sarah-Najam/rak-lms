@@ -376,6 +376,7 @@ function ReportsPage({ user }) {
 
         {/* Annual Budget */}
         <button
+          className="lms-interactive-card"
           onClick={() => openDrillDown('calendarEntries')}
           style={{ ...styles.budgetCard, cursor: 'pointer', textAlign: 'left', border: '1px solid #e8ecf0' }}
         >
@@ -393,6 +394,7 @@ function ReportsPage({ user }) {
 
         {/* Spent To Date */}
         <button
+          className="lms-interactive-card"
           onClick={() => openDrillDown('spentToDate')}
           style={{ ...styles.budgetCard, cursor: 'pointer', textAlign: 'left', border: '1px solid #e8ecf0' }}
         >
@@ -659,7 +661,7 @@ function ReportsPage({ user }) {
 function StatCard({ icon, num, label, color, sub, onClick, textDark }) {
   const Wrapper = onClick ? 'button' : 'div';
   return (
-    <Wrapper onClick={onClick} style={{ background: color, borderRadius: '14px', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '6px', border: 'none', cursor: onClick ? 'pointer' : 'default', textAlign: 'left', fontFamily: 'Inter, sans-serif', width: '100%' }}>
+    <Wrapper className={onClick ? "lms-interactive-card" : undefined} onClick={onClick} style={{ background: color, borderRadius: '14px', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '6px', border: 'none', cursor: onClick ? 'pointer' : 'default', textAlign: 'left', fontFamily: 'Inter, sans-serif', width: '100%' }}>
       <div style={{ fontSize: '20px', marginBottom: '2px' }}>{icon}</div>
       <div style={{ fontSize: '30px', fontWeight: '800', color: textDark ? '#051C2C' : '#ffffff', lineHeight: 1, letterSpacing: '-1px' }}>{num}</div>
       <div style={{ fontSize: '12.5px', color: textDark ? '#1f3a45' : 'rgba(255,255,255,0.8)', fontWeight: '500' }}>{label}</div>

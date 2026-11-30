@@ -127,9 +127,6 @@ function LoginPage({ onLogin }) {
                 </button>
               </form>
 
-              <div style={styles.domainNote}>
-                🔒 Only @rakproperties.ae email addresses are permitted
-              </div>
             </>
           )}
 
@@ -174,9 +171,6 @@ function LoginPage({ onLogin }) {
                 </button>
               </form>
 
-              <div style={styles.domainNote}>
-                🔒 Only @rakproperties.ae email addresses are permitted
-              </div>
             </>
           )}
 
@@ -246,7 +240,6 @@ const styles = {
   forgotLink:   { background: 'none', border: 'none', fontSize: '12px', color: '#0369a1', cursor: 'pointer', fontFamily: 'Inter, sans-serif', textDecoration: 'underline', padding: 0 },
   showPassBtn:  { position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', padding: 0 },
   submitBtn:    { padding: '14px', background: '#051c2c', color: '#ffffff', border: 'none', borderRadius: '10px', fontSize: '14px', fontWeight: '700', cursor: 'pointer', fontFamily: 'Inter, sans-serif', marginTop: '4px' },
-  domainNote:   { marginTop: '20px', padding: '10px 14px', background: '#f8f9fa', borderRadius: '8px', fontSize: '11px', color: '#9baabb', textAlign: 'center', border: '1px solid #e8ecf0' },
   backBtn:      { background: 'none', border: 'none', color: '#0369a1', fontSize: '13px', cursor: 'pointer', fontFamily: 'Inter, sans-serif', padding: 0, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '4px' },
   resetLinkBox: { background: '#f8f9fa', border: '1px solid #e8ecf0', borderRadius: '10px', padding: '16px', marginBottom: '16px' },
   resetLinkText:{ fontSize: '11px', color: '#051c2c', wordBreak: 'break-all', fontFamily: 'monospace', background: '#ffffff', border: '1px solid #e8ecf0', borderRadius: '6px', padding: '10px 12px', marginBottom: '10px' },
