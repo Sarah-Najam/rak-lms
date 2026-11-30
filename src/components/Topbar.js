@@ -12,11 +12,45 @@
 // If we want to change it, we change ONE file.
 // ============================================================
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { FiBell, FiLogOut, FiSettings } from 'react-icons/fi';
+import api from '../api';
 
-function Topbar({ title, user }) {
+function Topbar({ title, user, onNavigate, onLogout }) {
 
   const [search, setSearch] = useState('');
+
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountButton = useRef(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState({ loading: false, error: false, courses: [] });
+  const notificationButton = useRef(null);
+
+  const loadNotifications = async () => {
+    setNotifications({ loading: true, error: false, courses: [] });
+    try {
+      const courses = await api.getCourses();
+      if (!Array.isArray(courses)) throw new Error('Courses unavailable');
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const nextWeek = new Date(today);
+      nextWeek.setDate(nextWeek.getDate() + 7);
+      const upcoming = courses
+        .filter(course => course.status === 'Pending' && course.start_date)
+        .map(course => ({ ...course, start: new Date(course.start_date) }))
+        .filter(course => course.start >= today && course.start < nextWeek)
+        .sort((a, b) => a.start - b.start);
+      setNotifications({ loading: false, error: false, courses: upcoming });
+    } catch {
+      setNotifications({ loading: false, error: true, courses: [] });
+    }
+  };
+
+  const toggleNotifications = () => {
+    if (!notificationsOpen && !notifications.loading) loadNotifications();
+    setNotificationsOpen(!notificationsOpen);
+  };
 
   return (
     <div style={styles.topbar}>
@@ -40,12 +74,58 @@ function Topbar({ title, user }) {
       {/* ── RIGHT: User Info ── */}
       <div style={styles.userWrap}>
 
-        {/* Notification bell */}
-        <button style={styles.iconBtn} title="Notifications">
-          <span style={styles.bellIcon}>🔔</span>
-          {/* Red dot for unread notifications */}
-          <span style={styles.notifDot} />
-        </button>
+        <div
+          style={{ position: 'relative' }}
+          onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setNotificationsOpen(false);
+          }}
+          onKeyDown={event => {
+            if (event.key === 'Escape' && notificationsOpen) {
+              setNotificationsOpen(false);
+              notificationButton.current.focus();
+            }
+          }}
+        >
+          <button
+            ref={notificationButton}
+            type="button"
+            style={styles.iconBtn}
+            aria-label="Notifications"
+            aria-expanded={notificationsOpen}
+            aria-controls="topbar-notifications"
+            onClick={toggleNotifications}
+          >
+            <FiBell size={18} aria-hidden="true" />
+          </button>
+          <div id="topbar-notifications" hidden={!notificationsOpen} style={styles.notificationPanel}>
+            <h3 style={styles.notificationHeading}>Upcoming courses</h3>
+            <p style={styles.notificationText}>Scheduled to start in the next 7 days</p>
+            <div aria-live="polite">
+              {notifications.loading && <p style={styles.notificationText}>Loading courses…</p>}
+              {notifications.error && <p style={styles.notificationText}>Could not load upcoming courses.</p>}
+              {!notifications.loading && !notifications.error && notifications.courses.length === 0 && (
+                <p style={styles.notificationText}>No upcoming courses this week.</p>
+              )}
+              {notifications.courses.length > 0 && (
+                <ul style={styles.notificationList}>
+                  {notifications.courses.map(course => (
+                    <li key={course.id} style={styles.notificationItem}>
+                      <strong>{course.title}</strong>
+                      <span>{course.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <button type="button" style={styles.accountAction} onClick={() => {
+              setNotificationsOpen(false);
+              onNavigate('courses');
+              notificationButton.current.focus();
+            }}>
+              View Courses
+            </button>
+          </div>
+        </div>
 
         {/* User name + designation */}
         <div style={styles.userInfo}>
@@ -61,19 +141,46 @@ function Topbar({ title, user }) {
           </div>
         </div>
 
-        {/* Profile photo circle */}
-        {/* WHY a circle with initials? */}
-        {/* We don't have real photos yet (Phase 3). */}
-        {/* Initials look professional and are common in */}
-        {/* enterprise apps like Slack, Notion, Gmail. */}
-        <div style={styles.avatar}>
-          {(user?.name || 'TM')
-            .split(' ')
-            .slice(0, 2)
-            .map(w => w[0])
-            .join('')
-            .toUpperCase()
-          }
+        <div
+          style={{ position: 'relative' }}
+          onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setAccountOpen(false);
+          }}
+          onKeyDown={event => {
+            if (event.key === 'Escape' && accountOpen) {
+              setAccountOpen(false);
+              accountButton.current.focus();
+            }
+          }}
+        >
+          <button
+            ref={accountButton}
+            type="button"
+            style={styles.avatar}
+            aria-label="Account options"
+            aria-expanded={accountOpen}
+            aria-controls="topbar-account-options"
+            onClick={() => setAccountOpen(open => !open)}
+          >
+            {(user?.name || 'TM').split(' ').slice(0, 2).map(word => word[0]).join('').toUpperCase()}
+          </button>
+          <div id="topbar-account-options" hidden={!accountOpen} style={styles.accountMenu}>
+            {user?.role !== 'hod' && (
+              <button type="button" style={styles.accountAction} onClick={() => {
+                setAccountOpen(false);
+                onNavigate('settings');
+                accountButton.current.focus();
+              }}>
+                <FiSettings aria-hidden="true" /> Settings
+              </button>
+            )}
+            <button type="button" style={styles.accountAction} onClick={() => {
+              setAccountOpen(false);
+              onLogout();
+            }}>
+              <FiLogOut aria-hidden="true" /> Sign Out
+            </button>
+          </div>
         </div>
 
       </div>
@@ -82,6 +189,30 @@ function Topbar({ title, user }) {
 }
 
 const styles = {
+  accountMenu: {
+    position: 'absolute',
+    top: 'calc(100% + 8px)',
+    right: 0,
+    minWidth: '150px',
+    zIndex: 20,
+    background: '#ffffff',
+    border: '1px solid #e8ecf0',
+    borderRadius: '8px',
+    boxShadow: '0 4px 16px rgba(5,28,44,0.16)',
+    padding: '4px',
+  },
+  accountAction: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '9px 10px',
+    width: '100%',
+    background: 'transparent',
+    border: 'none',
+    color: '#051c2c',
+    textAlign: 'left',
+    cursor: 'pointer',
+  },
   topbar: {
     height: '64px',
     background: '#ffffff',
@@ -149,16 +280,28 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
   },
-  bellIcon: { fontSize: '18px' },
-  notifDot: {
+  notificationPanel: {
     position: 'absolute',
-    top: '2px',
-    right: '2px',
-    width: '8px',
-    height: '8px',
-    background: '#dc2626',
-    borderRadius: '50%',
-    border: '1.5px solid #ffffff',
+    top: 'calc(100% + 12px)',
+    right: 0,
+    width: 'min(290px, 65vw)',
+    zIndex: 20,
+    padding: '12px',
+    background: '#ffffff',
+    border: '1px solid #e8ecf0',
+    borderRadius: '8px',
+    boxShadow: '0 4px 16px rgba(5,28,44,0.16)',
+  },
+  notificationHeading: { fontSize: '14px', marginBottom: '4px', color: '#051c2c' },
+  notificationText: { fontSize: '12px', color: '#526174', marginBottom: '8px' },
+  notificationList: { listStyle: 'none', maxHeight: '210px', overflowY: 'auto' },
+  notificationItem: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    gap: '10px',
+    padding: '8px 0',
+    borderBottom: '1px solid #e8ecf0',
+    fontSize: '12px',
   },
   userInfo: { textAlign: 'right' },
   userName: {
@@ -197,9 +340,6 @@ const styles = {
     color: '#ffffff',
     flexShrink: 0,
     cursor: 'pointer',
-    // WHY cursor pointer?
-    // In Phase 3, clicking the avatar will open
-    // a profile/settings dropdown.
   },
 };
 

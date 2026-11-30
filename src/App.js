@@ -26,6 +26,8 @@ function App() {
     localStorage.getItem('activePage') || 'dashboard'
   );
 
+  const [coursePeriod, setCoursePeriod] = useState(null);
+
   const handleLogin = (user) => {
     setCurrentUser(user);
     // If HOD lands on a blocked page, redirect to dashboard
@@ -36,11 +38,12 @@ function App() {
     }
   };
 
-  const navigateTo = (page) => {
+  const navigateTo = (page, period = null) => {
     // Prevent HOD from navigating to blocked pages
     if (currentUser?.role === 'hod' && HOD_BLOCKED_PAGES.includes(page)) {
       return;
     }
+    setCoursePeriod(page === 'courses' ? period : null);
     setActivePage(page);
     localStorage.setItem('activePage', page);
   };
@@ -48,6 +51,7 @@ function App() {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('activePage');
+    setCoursePeriod(null);
     setCurrentUser(null);
     setActivePage('dashboard');
   };
@@ -134,13 +138,13 @@ React.useEffect(() => {
 
     // Block HOD from restricted pages
     if (isHod && HOD_BLOCKED_PAGES.includes(activePage)) {
-      return <DashboardPage user={currentUser} />;
+      return <DashboardPage user={currentUser} onNavigate={navigateTo} />;
     }
 
     switch (activePage) {
-      case 'dashboard':   return <DashboardPage   user={currentUser} />;
+      case 'dashboard':   return <DashboardPage user={currentUser} onNavigate={navigateTo} />;
       case 'learners':    return <LearnersPage     user={currentUser} />;
-      case 'courses':     return <CoursesPage      user={currentUser} />;
+      case 'courses':     return <CoursesPage user={currentUser} dashboardPeriod={coursePeriod} onClearDashboardPeriod={() => setCoursePeriod(null)} />;
       case 'departments': return <DepartmentsPage  user={currentUser} />;
       case 'trainers':    return <TrainersPage     user={currentUser} />;
       case 'calendar':    return <CalendarPage     user={currentUser} />;
@@ -148,7 +152,7 @@ React.useEffect(() => {
       case 'settings':    return <SettingsPage     user={currentUser} />;
       case 'compliance':  return <CompliancePage   user={currentUser} />;
       case 'audit': return <AuditLogPage user={currentUser} />;
-      default:            return <DashboardPage    user={currentUser} />;
+      default:            return <DashboardPage user={currentUser} onNavigate={navigateTo} />;
     }
   };
 
@@ -189,6 +193,8 @@ React.useEffect(() => {
         <Topbar
           title={pageTitles[activePage] || 'Dashboard'}
           user={currentUser}
+          onNavigate={navigateTo}
+          onLogout={handleLogout}
         />
         <div style={{ flex: 1, overflow: 'auto', background: '#f2f4f6' }}>
           {renderPage()}

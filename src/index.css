@@ -18,3 +18,94 @@ body {
 button {
   font-family: 'Inter', sans-serif;
 }
+@media (hover: hover) {
+  .lms-interactive-card:hover {
+    box-shadow: 0 6px 16px rgba(5, 28, 44, 0.17);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lms-interactive-card {
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+
+  .lms-interactive-card:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.lms-interactive-card:has(> .lms-card-action) {
+  position: relative;
+}
+
+.lms-card-action {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.lms-card-action:focus-visible {
+  outline: 3px solid #3c7688;
+  outline-offset: 3px;
+}
+
+.lms-chart-bar {
+  position: relative;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.lms-chart-bar:focus-visible {
+  outline: 2px solid #3c7688;
+  outline-offset: 2px;
+}
+
+.lms-chart-bar::after {
+  content: attr(data-value);
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #051c2c;
+  color: #fff;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.lms-chart-bar:focus-visible::after,
+.lms-chart-bar:hover::after {
+  visibility: visible;
+}
+
+.lms-action-row:focus-within > td {
+  background-color: rgba(5, 28, 44, 0.045);
+}
+
+@media (hover: hover) {
+  .lms-action-row:hover > td {
+    background-color: rgba(5, 28, 44, 0.045);
+  }
+}
+
+.lms-period-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}

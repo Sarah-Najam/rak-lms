@@ -1,30 +1,30 @@
 import React, { useState } from 'react';
+import { FiBarChart2, FiBookOpen, FiCalendar, FiCheckSquare, FiClipboard, FiEye, FiGrid, FiLayers, FiLogOut, FiSettings, FiUser, FiUsers } from 'react-icons/fi';
 
 // Admin sees all pages
 const ADMIN_LINKS = [
-  { id: 'dashboard',   label: 'Dashboard',        icon: '◈' },
-  { id: 'learners',    label: 'Learners',          icon: '◉' },
-  { id: 'courses',     label: 'Courses',           icon: '◫' },
-  { id: 'departments', label: 'Departments',       icon: '⬡' },
-  { id: 'trainers',    label: 'Trainers',          icon: '◎' },
-  { id: 'calendar',    label: 'Training Calendar', icon: '▦' },
-  { id: 'reports',     label: 'Reports',           icon: '◧' },
-  { id: 'compliance',  label: 'Compliance',        icon: '✅' },
-  { id: 'settings',    label: 'Settings',          icon: '⚙' },
-  { id: 'audit', label: 'Audit Log', icon: '📋' },
+  { id: 'dashboard',   label: 'Dashboard',        icon: FiGrid },
+  { id: 'learners',    label: 'Learners',          icon: FiUsers },
+  { id: 'courses',     label: 'Courses',           icon: FiBookOpen },
+  { id: 'departments', label: 'Departments',       icon: FiLayers },
+  { id: 'trainers',    label: 'Trainers',          icon: FiUser },
+  { id: 'calendar',    label: 'Training Calendar', icon: FiCalendar },
+  { id: 'reports',     label: 'Reports',           icon: FiBarChart2 },
+  { id: 'compliance',  label: 'Compliance',        icon: FiCheckSquare },
+  { id: 'audit', label: 'Audit Log', icon: FiClipboard },
 ];
 
 const HOD_LINKS = [
-  { id: 'dashboard',  label: 'Dashboard',  icon: '◈' },
-  { id: 'learners',   label: 'Learners',   icon: '◉' },
-  { id: 'courses',    label: 'Courses',    icon: '◫' },
-  { id: 'reports',    label: 'Reports',    icon: '◧' },
-  { id: 'compliance', label: 'Compliance', icon: '✅' },
+  { id: 'dashboard',  label: 'Dashboard',  icon: FiGrid },
+  { id: 'learners',   label: 'Learners',   icon: FiUsers },
+  { id: 'courses',    label: 'Courses',    icon: FiBookOpen },
+  { id: 'reports',    label: 'Reports',    icon: FiBarChart2 },
+  { id: 'compliance', label: 'Compliance', icon: FiCheckSquare },
 ];
 
 function Sidebar({ activePage, onNavigate, user, onLogout }) {
 
-  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const isHod    = user?.role === 'hod';
   const navLinks = isHod ? HOD_LINKS : ADMIN_LINKS;
@@ -51,24 +51,24 @@ function Sidebar({ activePage, onNavigate, user, onLogout }) {
       {isHod && (
         <div style={styles.hodBadge}>
           <span style={styles.hodBadgeText}>
-            👁 Read-Only Access
+            <FiEye aria-hidden="true" /> Read-Only Access
           </span>
         </div>
       )}
 
       {/* ── NAVIGATION LINKS ── */}
       <nav style={styles.nav}>
-        {navLinks.map((link) => (
+        {navLinks.map(({ id, label, icon: Icon }) => (
           <button
-            key={link.id}
-            onClick={() => onNavigate(link.id)}
+            key={id}
+            onClick={() => onNavigate(id)}
             style={{
               ...styles.navItem,
-              ...(activePage === link.id ? styles.navItemActive : {}),
+              ...(activePage === id ? styles.navItemActive : {}),
             }}
           >
-            <span style={styles.navIcon}>{link.icon}</span>
-            {link.label}
+            <Icon aria-hidden="true" style={styles.navIcon} />
+            {label}
           </button>
         ))}
       </nav>
@@ -77,7 +77,9 @@ function Sidebar({ activePage, onNavigate, user, onLogout }) {
       <div style={styles.userArea}>
         <button
           style={styles.userRow}
-          onClick={() => setLogoutOpen(!logoutOpen)}
+          aria-expanded={accountOpen}
+          aria-controls="lms-account-menu"
+          onClick={() => setAccountOpen(open => !open)}
         >
           <div style={styles.avatar}>{initials}</div>
           <div>
@@ -88,10 +90,21 @@ function Sidebar({ activePage, onNavigate, user, onLogout }) {
           </div>
         </button>
 
-        {logoutOpen && (
-          <div style={styles.logoutMenu}>
-            <button style={styles.logoutBtn} onClick={onLogout}>
-              ⬤&nbsp; Sign Out
+        {accountOpen && (
+          <div id="lms-account-menu" style={styles.accountMenu}>
+            {!isHod && (
+              <button
+                style={styles.accountAction}
+                onClick={() => {
+                  setAccountOpen(false);
+                  onNavigate('settings');
+                }}
+              >
+                <FiSettings aria-hidden="true" /> Settings
+              </button>
+            )}
+            <button style={styles.accountAction} onClick={onLogout}>
+              <FiLogOut aria-hidden="true" /> Sign Out
             </button>
           </div>
         )}
@@ -165,9 +178,9 @@ const styles = {
     borderLeft: '3px solid #ffffff',
   },
   navIcon: {
-    fontSize: '14px',
     width: '18px',
-    textAlign: 'center',
+    height: '16px',
+    flexShrink: 0,
   },
   userArea: {
     padding: '16px 20px',
@@ -208,7 +221,7 @@ const styles = {
     color: 'rgba(182,189,194,0.5)',
     marginTop: '1px',
   },
-  logoutMenu: {
+  accountMenu: {
     position: 'absolute',
     bottom: '100%',
     left: '12px',
@@ -219,13 +232,16 @@ const styles = {
     boxShadow: '0 4px 20px rgba(5,28,44,0.18)',
     overflow: 'hidden',
   },
-  logoutBtn: {
+  accountAction: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
     width: '100%',
     padding: '11px 14px',
     background: 'none',
     border: 'none',
     fontSize: '13px',
-    color: '#9b2020',
+    color: '#051c2c',
     textAlign: 'left',
     cursor: 'pointer',
     fontFamily: 'Inter, sans-serif',

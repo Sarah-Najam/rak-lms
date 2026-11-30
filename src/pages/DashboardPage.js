@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api';
 
-function DashboardPage() {
+function DashboardPage({ user, onNavigate }) {
+  const canOpenCalendar = user?.role !== 'hod';
 
   const [stats,        setStats]        = useState(null);
   const [nationalityCounts, setNationalityCounts] = useState(null);
@@ -88,6 +89,13 @@ function DashboardPage() {
   const overallPct = stats?.overallSatisfaction || 0;
   const hasTrend   = trendData.some(d => d.score > 0);
 
+  const openCoursesForPeriod = (label, index, view, ratedOnly = false) => {
+    const monthCount = view === 'Monthly' ? 1 : 3;
+    onNavigate('courses', {
+      year: selectedYear, label, firstMonth: index * monthCount, monthCount, ratedOnly,
+    });
+  };
+
   const availableYears = stats?.availableYears || [new Date().getFullYear()];
 
   if (loading) return (
@@ -130,7 +138,8 @@ function DashboardPage() {
           {/* ── 2×2 STAT CARDS ── */}
           <div className="lms-dashboard-group">
 
-            <div style={{ ...styles.statCard, gridArea: 'learners', background: '#051C2C' }}>
+            <div className="lms-interactive-card" style={{ ...styles.statCard, gridArea: 'learners', background: '#051C2C' }}>
+              <button type="button" className="lms-card-action" aria-label="Open Learners" onClick={() => onNavigate('learners')} />
               <div style={styles.statIcon}>🎓</div>
               <div style={styles.statNum}>{stats?.totalLearners || 0}</div>
               <div style={styles.statLabel}>Total Learners</div>
@@ -146,14 +155,16 @@ function DashboardPage() {
               )}
             </div>
 
-            <div style={{ ...styles.statCard, gridArea: 'courses', background: '#AF5F46' }}>
+            <div className="lms-interactive-card" style={{ ...styles.statCard, gridArea: 'courses', background: '#AF5F46' }}>
+              <button type="button" className="lms-card-action" aria-label="Open Courses" onClick={() => onNavigate('courses')} />
               <div style={styles.statIcon}>📚</div>
               <div style={styles.statNum}>{stats?.totalCourses || 0}</div>
               <div style={styles.statLabel}>Total Courses</div>
               <div style={styles.statSub}>As of end of {selectedYear}</div>
             </div>
 
-            <div style={{ ...styles.statCard, gridArea: 'trained', background: '#6a9ea8' }}>
+            <div className="lms-interactive-card" style={{ ...styles.statCard, gridArea: 'trained', background: '#6a9ea8' }}>
+              <button type="button" className="lms-card-action" aria-label="Open Reports for learners trained" onClick={() => onNavigate('reports')} />
               <div style={styles.statIcon}>🏆</div>
               <div style={styles.statNum}>{stats?.totalLearnersTrainedThisYear || 0}</div>
               <div style={styles.statLabel}>Learners Trained</div>
@@ -162,7 +173,8 @@ function DashboardPage() {
               </div>
             </div>
 
-            <div style={{ ...styles.statCard, gridArea: 'hours', background: '#7a9e7a' }}>
+            <div className="lms-interactive-card" style={{ ...styles.statCard, gridArea: 'hours', background: '#7a9e7a' }}>
+              <button type="button" className="lms-card-action" aria-label="Open Reports for training hours" onClick={() => onNavigate('reports')} />
               <div style={styles.statIcon}>⏱️</div>
               <div style={styles.statNum}>{stats?.totalTrainingHours || 0}h</div>
               <div style={styles.statLabel}>Total Training Hours</div>
@@ -175,13 +187,14 @@ function DashboardPage() {
           <div className="lms-dashboard-group">
 
             {/* Satisfaction Trend */}
-            <div style={{ ...styles.chartCard, gridArea: 'trend' }}>
+            <div className="lms-interactive-card" style={{ ...styles.chartCard, gridArea: 'trend' }}>
               <div style={styles.chartHeader}>
                 <span style={styles.chartTitle}>Satisfaction Trend</span>
                 <div style={styles.toggleGroup}>
                   {['Monthly','Quarterly'].map(v => (
                     <button
                       key={v}
+                      aria-pressed={satView === v}
                       onClick={() => setSatView(v)}
                       style={{
                         ...styles.toggleBtn,
@@ -202,6 +215,7 @@ function DashboardPage() {
                   maxVal={100}
                   color="#051c2c"
                   suffix="%"
+                  onSelect={(label, index) => openCoursesForPeriod(label, index, satView, true)}
                 />
               ) : (
                 <div style={styles.noData}>
@@ -218,7 +232,8 @@ function DashboardPage() {
             </div>
 
             {/* Satisfaction Analytics */}
-            <div style={{ ...styles.chartCard, gridArea: 'analytics' }}>
+            <div className="lms-interactive-card" style={{ ...styles.chartCard, gridArea: 'analytics' }}>
+              <button type="button" className="lms-card-action" aria-label="Open Reports for satisfaction analytics" onClick={() => onNavigate('reports')} />
               <div style={styles.chartHeader}>
                 <span style={styles.chartTitle}>Satisfaction Analytics</span>
               </div>
@@ -279,7 +294,8 @@ function DashboardPage() {
         <div className="lms-dashboard-group">
 
           {/* Upcoming/Completed Developmental Trainings */}
-          <div style={{ ...styles.calCard, gridArea: 'developmental' }}>
+          <div className="lms-interactive-card" style={{ ...styles.calCard, gridArea: 'developmental' }}>
+            {canOpenCalendar && <button type="button" className="lms-card-action" aria-label="Open Training Calendar for developmental trainings" onClick={() => onNavigate('calendar')} />}
             <div style={{
               fontSize: '14px', fontWeight: '700',
               color: '#ffffff', marginBottom: '14px',
@@ -300,7 +316,8 @@ function DashboardPage() {
           </div>
 
           {/* Mandatory Trainings */}
-          <div style={{ ...styles.calCard, gridArea: 'mandatory', background: '#AF5F46' }}>
+          <div className="lms-interactive-card" style={{ ...styles.calCard, gridArea: 'mandatory', background: '#AF5F46' }}>
+            <button type="button" className="lms-card-action" aria-label="Open Mandatory Training Compliance" onClick={() => onNavigate('compliance')} />
             <div style={{
               fontSize: '14px', fontWeight: '700',
               color: '#ffffff', marginBottom: '14px',
@@ -321,13 +338,14 @@ function DashboardPage() {
           </div>
 
           {/* Courses by Period */}
-          <div style={{ ...styles.chartCard, gridArea: 'period' }}>
+          <div className="lms-interactive-card" style={{ ...styles.chartCard, gridArea: 'period' }}>
             <div style={styles.chartHeader}>
               <span style={styles.chartTitle}>Total Courses by Period</span>
               <div style={styles.toggleGroup}>
                 {['Monthly','Quarterly'].map(v => (
                   <button
                     key={v}
+                    aria-pressed={calView === v}
                     onClick={() => setCalView(v)}
                     style={{
                       ...styles.toggleBtn,
@@ -344,6 +362,7 @@ function DashboardPage() {
               maxVal={maxCal}
               color="#051c2c"
               suffix=""
+              onSelect={(label, index) => openCoursesForPeriod(label, index, calView)}
             />
           </div>
 
@@ -437,7 +456,7 @@ function TrainingRow({ course, fmtDate }) {
   );
 }
 
-function MiniBarChart({ data, maxVal, color, suffix }) {
+function MiniBarChart({ data, maxVal, color, suffix, onSelect }) {
   const max = Math.max(maxVal, 1);
   return (
     <div style={{
@@ -446,9 +465,17 @@ function MiniBarChart({ data, maxVal, color, suffix }) {
     }}>
       {data.map((d, i) => {
         const pct = Math.round((d.value / max) * 100);
+        const valueLabel = suffix === '%' && !d.value
+          ? `${d.label}: No ratings`
+          : `${d.label}: ${d.value}${suffix}`;
         return (
-          <div
-            key={i}
+          <button
+            key={d.label}
+            type="button"
+            className="lms-chart-bar"
+            data-value={valueLabel}
+            aria-label={`${valueLabel}. View ${suffix ? "rated " : ""}courses`}
+            onClick={() => onSelect(d.label, i)}
             style={{
               flex: 1, display: 'flex', flexDirection: 'column',
               alignItems: 'center', gap: '3px',
@@ -456,12 +483,11 @@ function MiniBarChart({ data, maxVal, color, suffix }) {
             }}
           >
             {d.value > 0 && (
-              <div style={{ fontSize: '9px', fontWeight: '700', color: '#5a6878', lineHeight: 1 }}>
+              <span style={{ fontSize: '9px', fontWeight: '700', color: '#5a6878', lineHeight: 1 }}>
                 {d.value}{suffix}
-              </div>
+              </span>
             )}
-            <div
-              title={`${d.label}: ${d.value}${suffix}`}
+            <span
               style={{
                 width: '100%',
                 borderRadius: '3px 3px 0 0',
@@ -469,18 +495,17 @@ function MiniBarChart({ data, maxVal, color, suffix }) {
                 height: d.value > 0 ? `${Math.max(pct, 8)}%` : '4px',
                 transition: 'height 0.3s ease',
                 minHeight: '4px',
-                cursor: 'default',
               }}
             />
-            <div style={{
+            <span style={{
               fontSize: '9px', color: '#9baabb',
               whiteSpace: 'nowrap', overflow: 'hidden',
               textOverflow: 'ellipsis', maxWidth: '100%',
               textAlign: 'center',
             }}>
               {d.label}
-            </div>
-          </div>
+            </span>
+          </button>
         );
       })}
     </div>

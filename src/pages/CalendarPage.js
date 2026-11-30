@@ -331,7 +331,7 @@ function CalendarPage({ user }) {
       <div style={styles.budgetGrid}>
 
         {/* Annual Budget */}
-        <div style={styles.budgetCard}>
+        <div className={isNoBudget && !isHod ? "lms-interactive-card" : undefined} style={styles.budgetCard}>
           <div style={styles.budgetLabel}>Annual Budget</div>
           <div style={styles.budgetValue}>
             {isNoBudget
@@ -498,7 +498,7 @@ function CalendarPage({ user }) {
               </thead>
               <tbody>
                 {paginated.map((entry, i) => (
-                  <tr key={entry.id} style={styles.tr}>
+                  <tr key={entry.id} className={isHod ? undefined : "lms-action-row"} style={styles.tr}>
                     <td style={styles.td}>{(currentPage - 1) * ITEMS_PER_PAGE + i + 1}</td>
                     <td style={{ ...styles.td, width: '48px', padding: '8px 6px', textAlign: 'center' }}>
                       <TrainingTypeIcon type={entry.type} />
