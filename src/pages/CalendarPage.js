@@ -130,7 +130,7 @@ function CalendarPage({ user }) {
     if (!f.startDate)      return 'Start Date is required.';
     if (!f.endDate)        return 'End Date is required.';
     if (!f.modeOfDelivery) return 'Mode of Delivery is required.';
-    if (!f.type)           return 'Type is required.';
+    if (!f.type)           return 'Training classification is required.';
     if (!f.trainingHours)  return 'Training Hours is required.';
     if (new Date(f.endDate) < new Date(f.startDate))
       return 'End Date cannot be earlier than Start Date.';
@@ -652,7 +652,7 @@ function EntryForm({ f, setF, departments }) {
         <F label="End Date *" value={f.endDate} onChange={v => setF({...f, endDate: v})} type="date" />
         <F label="Duration" value={f.duration} onChange={v => setF({...f, duration: v})} placeholder="e.g. 3 days" />
         <F label="Mode of Delivery *" value={f.modeOfDelivery} onChange={v => setF({...f, modeOfDelivery: v})} type="select" options={DELIVERY_OPTIONS} />
-        <F label="Type *" value={f.type} onChange={v => setF({...f, type: v})} type="select" options={TYPE_OPTIONS} />
+        <F label="Training Classification *" value={f.type} onChange={v => setF({...f, type: v})} type="select" options={TYPE_OPTIONS} />
         <F label="Training Hours *" value={f.trainingHours} onChange={v => setF({...f, trainingHours: v})} placeholder="e.g. 16" type="number" />
         <F label="Cost (AED)" value={f.cost} onChange={v => setF({...f, cost: v})} placeholder="e.g. 5000" type="number" />
       </div>
