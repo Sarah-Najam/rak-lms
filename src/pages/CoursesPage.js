@@ -608,7 +608,7 @@ const fmtFileSize = (bytes) => {
               <thead>
                 <tr style={styles.theadRow}>
                   {['No.', '', 'Name', 'Institute', 'Trainer', 'Start Date', 'End Date',
-                    'Type', 'Status', 'Enrolled', 'Attended', 'Participation Rate',
+                    'Training Classification', 'Status', 'Enrolled', 'Attended', 'Participation Rate',
                     'Total Learning Hours', 'Satisfaction Rate',
                     ...(isHod ? [] : [''])
                   ].map((h, i) => (
@@ -815,7 +815,7 @@ const fmtFileSize = (bytes) => {
                 {[
                   ['Description', selected.description || '—'],
                   ['Duration', (selected.duration_days || '—') + ' days'],
-                  ['Type', selected.type || 'External'],
+                  ['Training Type', selected.type || 'External'],
                   ['Max Learners', selected.max_learners || '—'],
                   ['Cost (AED)', 'AED ' + (+selected.cost_estimated || 0).toLocaleString()],
                   ['Budget Realized', selected.budget_realized ? 'AED ' + (+selected.budget_realized).toLocaleString() : '—'],
@@ -1435,7 +1435,7 @@ function CourseForm({ f, setF, trainers }) {
           style={{ width: '100%', padding: '9px 12px', border: '1.5px solid #e8ecf0', borderRadius: '8px', fontSize: '13px', outline: 'none', background: '#f8f9fa', color: '#051c2c', fontFamily: 'Inter, sans-serif', minHeight: '70px', resize: 'vertical', boxSizing: 'border-box' }} />
       </div>
       <div style={{ marginBottom: '14px' }}>
-        <F label="Training Type *" value={f.trainingType} onChange={v => setF({...f, trainingType: v})} type="select" options={['Developmental', 'Mandatory']} />
+        <F label="Training Classification *" value={f.trainingType} onChange={v => setF({...f, trainingType: v})} type="select" options={['Developmental', 'Mandatory']} />
       </div>
       <div style={styles.formGrid}>
         <F label="Duration (Days)"       value={f.duration}       onChange={v => setF({...f, duration: v})}       placeholder="e.g. 3"     type="number" />
@@ -1445,7 +1445,7 @@ function CourseForm({ f, setF, trainers }) {
         <F label="Budget Realized (AED)" value={f.budgetRealized} onChange={v => setF({...f, budgetRealized: v})} placeholder="e.g. 13000" type="number" />
         <F label="Start Date"            value={f.startDate}      onChange={v => setF({...f, startDate: v})}      type="date" />
         <F label="End Date"              value={f.endDate}        onChange={v => setF({...f, endDate: v})}        type="date" />
-        <F label="External / Internal"   value={f.type}           onChange={v => setF({...f, type: v})}           type="select" options={['External','Internal']} />
+        <F label="Training Type"         value={f.type}           onChange={v => setF({...f, type: v})}           type="select" options={['External','Internal']} />
         <F label="Status"                value={f.status}         onChange={v => setF({...f, status: v})}         type="select" options={['Pending','Ongoing','Completed','Deactivated']} />
         <F label="No. of Learners"       value={f.maxLearners}    onChange={v => setF({...f, maxLearners: v})}    placeholder="e.g. 20"    type="number" />
         <F label="Trainer"               value={f.trainer}        onChange={v => setF({...f, trainer: v})}

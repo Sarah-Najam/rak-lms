@@ -121,12 +121,12 @@ function ReportsPage({ user }) {
       const wsLearners = XLSX.utils.aoa_to_sheet([learnersHeaders, ...learnersRows]);
       XLSX.utils.book_append_sheet(wb, wsLearners, 'Learners');
 
-      const coursesHeaders = ['Title', 'Training Type', 'Status', 'Start Date', 'End Date', 'Duration (Hours)', 'Enrolled', 'Attended', 'Participation Rate', 'Satisfaction Rate'];
+      const coursesHeaders = ['Title', 'Training Type', 'Training Classification', 'Status', 'Start Date', 'End Date', 'Duration (Hours)', 'Enrolled', 'Attended', 'Participation Rate', 'Satisfaction Rate'];
       const coursesRows = filteredCourses.map(c => {
         const enrolled = +c.enrolled_count || 0;
         const attended = +c.attended_count || 0;
         return [
-          c.title || '', c.training_type || 'Developmental', c.status || '',
+          c.title || '', c.type || '', c.training_type || 'Developmental', c.status || '',
           c.start_date ? new Date(c.start_date).toLocaleDateString('en-GB') : '',
           c.end_date   ? new Date(c.end_date).toLocaleDateString('en-GB')   : '',
           c.duration_hours || 0, enrolled, attended,
@@ -138,7 +138,7 @@ function ReportsPage({ user }) {
       XLSX.utils.book_append_sheet(wb, wsCourses, 'Courses');
 
       // Calendar / Budget sheet
-      const calHeaders = ['Training Name', 'Department', 'Type', 'Status', 'Start Date', 'End Date', 'Training Hours', 'Cost (AED)'];
+      const calHeaders = ['Training Name', 'Department', 'Training Classification', 'Status', 'Start Date', 'End Date', 'Training Hours', 'Cost (AED)'];
       const calRows = yearCalEntries.map(e => [
         e.training_name || '',
         e.department_name || '—',
@@ -180,7 +180,7 @@ function ReportsPage({ user }) {
     },
     totalCourses: {
       title: 'Total Courses',
-      headers: ['Course', 'Training Type', 'Status'],
+      headers: ['Course', 'Training Classification', 'Status'],
       rows: filteredCourses.map(c => [c.title, c.training_type || 'Developmental', c.status]),
     },
     totalDepts: {
@@ -203,17 +203,17 @@ function ReportsPage({ user }) {
     },
     completedCourses: {
       title: 'Completed Courses',
-      headers: ['Course', 'Training Type', 'Attended'],
+      headers: ['Course', 'Training Classification', 'Attended'],
       rows: filteredCourses.filter(c => c.status === 'Completed').map(c => [c.title, c.training_type || 'Developmental', c.attended_count || 0]),
     },
     ongoingCourses: {
       title: 'Ongoing Courses',
-      headers: ['Course', 'Training Type', 'Enrolled'],
+      headers: ['Course', 'Training Classification', 'Enrolled'],
       rows: filteredCourses.filter(c => c.status === 'Ongoing').map(c => [c.title, c.training_type || 'Developmental', c.enrolled_count || 0]),
     },
     pendingCourses: {
       title: 'Pending Courses',
-      headers: ['Course', 'Training Type', 'Max Learners'],
+      headers: ['Course', 'Training Classification', 'Max Learners'],
       rows: filteredCourses.filter(c => c.status === 'Pending').map(c => [c.title, c.training_type || 'Developmental', c.max_learners || '—']),
     },
     satisfactionScore: {
@@ -227,7 +227,7 @@ function ReportsPage({ user }) {
     // Budget drill-downs
     spentToDate: {
       title: `Training Spend — ${selectedYear}`,
-      headers: ['Training Name', 'Department', 'Type', 'Cost (AED)'],
+      headers: ['Training Name', 'Department', 'Training Classification', 'Cost (AED)'],
       rows: calEntries
         .filter(e => {
           const d = e.start_date || e.end_date;
@@ -246,7 +246,7 @@ function ReportsPage({ user }) {
     },
     calendarEntries: {
       title: `All Training Calendar Entries — ${selectedYear}`,
-      headers: ['Training Name', 'Department', 'Type', 'Status', 'Start Date', 'Hours', 'Cost (AED)'],
+      headers: ['Training Name', 'Department', 'Training Classification', 'Status', 'Start Date', 'Hours', 'Cost (AED)'],
       rows: yearCalEntries.map(e => [
         e.training_name,
         e.department_name || '—',
