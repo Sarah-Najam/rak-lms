@@ -441,6 +441,89 @@ deleteCourseMaterial: (materialId) =>
     fetch(`${BASE_URL}/learners/${learnerId}/transfer-history`, {
       headers: headers(),
     }).then(r => r.json()),
+
+  // ── TRAINING PROVIDERS ────────────────────────────────────
+  getProviders: () =>
+    fetch(`${BASE_URL}/providers`, { headers: headers() }).then(r => r.json()),
+
+  getProvider: (id) =>
+    fetch(`${BASE_URL}/providers/${id}`, { headers: headers() }).then(r => r.json()),
+
+  addProvider: (data) =>
+    fetch(`${BASE_URL}/providers`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify(data),
+    }).then(r => r.json()),
+
+  updateProvider: (id, data) =>
+    fetch(`${BASE_URL}/providers/${id}`, {
+      method: 'PUT',
+      headers: headers(),
+      body: JSON.stringify(data),
+    }).then(r => r.json()),
+
+  archiveProvider: (id) =>
+    fetch(`${BASE_URL}/providers/${id}`, {
+      method: 'DELETE',
+      headers: headers(),
+    }).then(r => r.json()),
+
+  saveProviderTrainer: (providerId, trainerId, data) =>
+    fetch(`${BASE_URL}/providers/${providerId}/trainers${trainerId ? `/${trainerId}` : ''}`, {
+      method: trainerId ? 'PUT' : 'POST',
+      headers: headers(),
+      body: JSON.stringify(data),
+    }).then(r => r.json()),
+
+  removeProviderTrainer: (providerId, trainerId) =>
+    fetch(`${BASE_URL}/providers/${providerId}/trainers/${trainerId}`, {
+      method: 'DELETE',
+      headers: headers(),
+    }).then(r => r.json()),
+
+  saveProviderCourse: (providerId, courseId, data) =>
+    fetch(`${BASE_URL}/providers/${providerId}/courses${courseId ? `/${courseId}` : ''}`, {
+      method: courseId ? 'PUT' : 'POST',
+      headers: headers(),
+      body: JSON.stringify(data),
+    }).then(r => r.json()),
+
+  archiveProviderCourse: (providerId, courseId) =>
+    fetch(`${BASE_URL}/providers/${providerId}/courses/${courseId}`, {
+      method: 'DELETE',
+      headers: headers(),
+    }).then(r => r.json()),
+
+  // ── TRAINING PROPOSALS ────────────────────────────────────
+  getProposals: () =>
+    fetch(`${BASE_URL}/proposals`, { headers: headers() }).then(r => r.json()),
+
+  getUnreadProposals: () =>
+    fetch(`${BASE_URL}/proposals/unread`, { headers: headers() }).then(r => r.json()),
+
+  getProposal: (id) =>
+    fetch(`${BASE_URL}/proposals/${id}`, { headers: headers() }).then(r => r.json()),
+
+  sendProposal: (data) =>
+    fetch(`${BASE_URL}/proposals`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify(data),
+    }).then(r => r.json()),
+
+  respondToProposal: (id, data) =>
+    fetch(`${BASE_URL}/proposals/${id}/respond`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify(data),
+    }).then(r => r.json()),
+
+  markProposalRead: (id) =>
+    fetch(`${BASE_URL}/proposals/${id}/read`, {
+      method: 'POST',
+      headers: headers(),
+    }).then(r => r.json()),
 };
 
 
