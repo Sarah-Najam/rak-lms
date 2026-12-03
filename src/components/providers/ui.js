@@ -31,7 +31,36 @@ export const timeAgo = (value) => {
   return days === 1 ? 'yesterday' : `${days} days ago`;
 };
 
-export const formatFee = (fee) => `AED ${fee.toLocaleString('en-US')}`;
+export const formatFee = (fee) => `AED ${Number(fee || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+
+export const formatDays = (days) => `${days} day${Number(days) === 1 ? '' : 's'}`;
+
+export const formatRating = (rating) => (rating === null || rating === undefined ? '—' : Number(rating).toFixed(1));
+
+export const DELIVERY_MODES = ['Classroom', 'Live Online', 'In-House', 'Blended'];
+
+export const PROVIDER_CATEGORIES = [
+  'Leadership',
+  'Sales',
+  'Compliance',
+  'Finance',
+  'Health & Safety',
+  'Customer Experience',
+  'Digital Skills',
+  'Real Estate',
+  'Technical',
+  'HR',
+];
+
+const ACCENTS = ['#c8973a', '#0369a1', '#7c3aed', '#15803d', '#AF5F46', '#0e7490', '#be185d', '#4f46e5'];
+
+export const accentFor = (id) => ACCENTS[Math.abs(Number(id) || 0) % ACCENTS.length];
+
+export const providerMark = (provider) => {
+  if (provider?.short_name) return provider.short_name.toUpperCase().slice(0, 5);
+  const words = (provider?.name || '').split(/\s+/).filter(w => w && !['of', 'and', '&', 'the'].includes(w.toLowerCase()));
+  return words.slice(0, 3).map(w => w[0]).join('').toUpperCase() || '—';
+};
 
 export const initials = (name = '') =>
   name.replace(/^Dr\.\s*/, '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -115,6 +144,26 @@ export function Modal({ title, subtitle, onClose, width = 560, children, footer 
         <div style={ui.modalBody}>{children}</div>
         {footer && <div style={ui.modalFooter}>{footer}</div>}
       </div>
+    </div>
+  );
+}
+
+export function Notice({ tone = 'error', children }) {
+  const tones = {
+    error: { background: '#fee2e2', color: '#991b1b' },
+    info:  { background: '#eef6fb', color: '#0369a1' },
+  };
+  return (
+    <div role={tone === 'error' ? 'alert' : 'status'} style={{ ...tones[tone], padding: '10px 12px', borderRadius: '8px', fontSize: '12.5px', marginTop: '12px' }}>
+      {children}
+    </div>
+  );
+}
+
+export function LoadingBlock({ text = 'Loading…' }) {
+  return (
+    <div style={{ background: '#ffffff', border: `1px solid ${colors.border}`, borderRadius: '12px', padding: '48px', textAlign: 'center', color: colors.faint, fontSize: '13px' }}>
+      {text}
     </div>
   );
 }

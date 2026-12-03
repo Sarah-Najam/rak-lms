@@ -29,14 +29,15 @@ if (linkedProposal) {
 }
 
 function PendingProposalOpener({ onNavigate }) {
-  const { proposals, setFocusId } = useProposals();
+  const { loading, setFocusId } = useProposals();
   React.useEffect(() => {
-    const pending = sessionStorage.getItem(PENDING_PROPOSAL_KEY);
-    if (!pending || !proposals.some(p => p.id === pending)) return;
+    if (loading) return;
+    const pending = Number(sessionStorage.getItem(PENDING_PROPOSAL_KEY));
     sessionStorage.removeItem(PENDING_PROPOSAL_KEY);
+    if (!pending) return;
     setFocusId(pending);
     onNavigate('providers');
-  }, [proposals, setFocusId, onNavigate]);
+  }, [loading, setFocusId, onNavigate]);
   return null;
 }
 

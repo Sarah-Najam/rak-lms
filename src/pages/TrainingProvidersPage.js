@@ -10,9 +10,9 @@ import { colors } from '../components/providers/ui';
 import '../components/providers/providers.css';
 
 function TrainingProvidersPage() {
-  const { unread, isHod, focusId, setFocusId, toast, resetDemo } = useProposals();
+  const { unread, isHod, isAdmin, focusId, setFocusId, toast } = useProposals();
 
-  const [tab,        setTab]        = useState(isHod && unread.length ? 'proposals' : 'providers');
+  const [tab,        setTab]        = useState(isHod ? 'proposals' : 'providers');
   const [providerId, setProviderId] = useState(null);
   const [sendDraft,  setSendDraft]  = useState(null);
   const [proposalId, setProposalId] = useState(null);
@@ -53,7 +53,7 @@ function TrainingProvidersPage() {
         ))}
       </div>
 
-      {tab === 'providers' && !providerId && <ProviderDirectory onOpen={setProviderId} />}
+      {tab === 'providers' && !providerId && <ProviderDirectory isAdmin={isAdmin} onOpen={setProviderId} />}
 
       {tab === 'providers' && providerId && (
         <ProviderDetail
@@ -65,21 +65,11 @@ function TrainingProvidersPage() {
       )}
 
       {tab === 'proposals' && (
-        <>
-          <ProposalsPanel onOpen={setProposalId} onNew={() => setSendDraft({})} />
-          {!isHod && (
-            <div style={{ textAlign: 'right', marginTop: '12px' }}>
-              <button style={styles.resetBtn} onClick={resetDemo}>Reset sample proposals</button>
-            </div>
-          )}
-        </>
+        <ProposalsPanel onOpen={setProposalId} onNew={() => setSendDraft({})} />
       )}
 
       {sendDraft && (
-        <SendProposalModal
-          {...sendDraft}
-          onClose={() => setSendDraft(null)}
-        />
+        <SendProposalModal {...sendDraft} onClose={() => setSendDraft(null)} />
       )}
 
       {proposalId && (
@@ -87,7 +77,7 @@ function TrainingProvidersPage() {
           proposalId={proposalId}
           onClose={() => setProposalId(null)}
           onOpenProvider={openProvider}
-          onSendAnother={p => setSendDraft({ providerId: p.providerId, departmentId: p.departmentId, followUpOf: p.id })}
+          onSendAnother={p => setSendDraft({ providerId: p.provider_id, departmentId: p.department_id, followUpOf: p.id })}
         />
       )}
 
@@ -103,10 +93,9 @@ function TrainingProvidersPage() {
 const styles = {
   page:      { padding: '30px', minHeight: '100%', background: colors.page, fontFamily: 'Inter, sans-serif' },
   tabBar:    { display: 'flex', gap: '4px', borderBottom: `1px solid ${colors.border}`, marginBottom: '22px' },
-  tab:       { display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 16px', background: 'none', border: 'none', borderBottom: '2px solid transparent', marginBottom: '-1px', fontSize: '13.5px', fontWeight: '500', color: colors.muted, cursor: 'pointer', fontFamily: 'Inter, sans-serif' },
-  tabActive: { color: colors.navy, fontWeight: '700', borderBottomColor: colors.navy },
+  tab:       { display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 16px', background: 'none', borderWidth: '0 0 2px', borderStyle: 'solid', borderColor: 'transparent', marginBottom: '-1px', fontSize: '13.5px', fontWeight: '500', color: colors.muted, cursor: 'pointer', fontFamily: 'Inter, sans-serif' },
+  tabActive: { color: colors.navy, fontWeight: '700', borderColor: `transparent transparent ${colors.navy}` },
   badge:     { minWidth: '18px', height: '18px', padding: '0 5px', borderRadius: '9px', background: colors.copper, color: '#ffffff', fontSize: '10.5px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' },
-  resetBtn:  { background: 'none', border: 'none', color: colors.faint, fontSize: '11.5px', cursor: 'pointer', textDecoration: 'underline', fontFamily: 'Inter, sans-serif' },
   toast:     { position: 'fixed', bottom: '24px', right: '24px', zIndex: 1200, display: 'flex', alignItems: 'center', gap: '10px', maxWidth: '420px', background: colors.navy, color: '#ffffff', padding: '13px 18px', borderRadius: '10px', fontSize: '13px', boxShadow: '0 12px 32px rgba(5,28,44,0.3)' },
 };
 

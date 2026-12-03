@@ -15,7 +15,7 @@
 import React, { useRef, useState } from 'react';
 import { FiBell, FiLogOut, FiSettings } from 'react-icons/fi';
 import api from '../api';
-import { PROPOSAL_STATUS, describeProposal, useProposals } from '../context/ProposalsContext';
+import { PROPOSAL_STATUS, useProposals } from '../context/ProposalsContext';
 
 function Topbar({ title, user, onNavigate, onLogout }) {
 
@@ -116,18 +116,22 @@ function Topbar({ title, user, onNavigate, onLogout }) {
                 <h3 style={styles.notificationHeading}>Training proposals</h3>
                 <ul style={styles.notificationList}>
                   {unreadProposals.map(proposal => {
-                    const { course } = describeProposal(proposal);
-                    const last = proposal.history[proposal.history.length - 1];
                     return (
                       <li key={proposal.id}>
                         <button type="button" style={styles.proposalItem} onClick={() => openProposal(proposal.id)}>
                           <span style={styles.proposalDot} />
                           <span>
-                            <strong style={{ display: 'block', color: '#051c2c' }}>{course?.title}</strong>
+                            <strong style={{ display: 'block', color: '#051c2c' }}>{proposal.course_title}</strong>
                             <span style={{ color: '#526174' }}>
                               {isHod
-                                ? `${proposal.sentBy} proposed this to your department`
-                                : `${last.by}: ${PROPOSAL_STATUS[proposal.status]?.label}`}
+                                ? (proposal.last_action === 'revised'
+                                  ? `${proposal.last_by} sent an updated proposal`
+                                  : proposal.status === 'withdrawn'
+                                    ? `${proposal.last_by} withdrew this proposal`
+                                    : proposal.status === 'meeting_requested'
+                                      ? `${proposal.last_by} agreed to your suggested course`
+                                      : `${proposal.sent_by_name} proposed this to your department`)
+                                : `${proposal.last_by}: ${PROPOSAL_STATUS[proposal.status]?.label}`}
                             </span>
                           </span>
                         </button>
