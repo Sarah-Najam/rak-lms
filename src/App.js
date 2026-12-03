@@ -10,7 +10,8 @@ import DashboardPage   from './pages/DashboardPage';
 import LearnersPage    from './pages/LearnersPage';
 import CoursesPage     from './pages/CoursesPage';
 import DepartmentsPage from './pages/DepartmentsPage';
-import TrainersPage    from './pages/TrainersPage';
+import TrainingProvidersPage from './pages/TrainingProvidersPage';
+import { ProposalsProvider, useProposals } from './context/ProposalsContext';
 import CalendarPage    from './pages/CalendarPage';
 import ReportsPage     from './pages/ReportsPage';
 import SettingsPage    from './pages/SettingsPage';
@@ -18,7 +19,27 @@ import CompliancePage  from './pages/CompliancePage';
 import SetPasswordPage from './pages/SetPasswordPage';
 
 // Pages HOD is NOT allowed to access
-const HOD_BLOCKED_PAGES = ['departments', 'trainers', 'calendar', 'settings', 'audit'];
+const HOD_BLOCKED_PAGES = ['departments', 'calendar', 'settings', 'audit'];
+const PENDING_PROPOSAL_KEY = 'pendingProposal';
+
+const linkedProposal = new URLSearchParams(window.location.search).get('proposal');
+if (linkedProposal) {
+  sessionStorage.setItem(PENDING_PROPOSAL_KEY, linkedProposal);
+  window.history.replaceState(null, '', window.location.pathname);
+}
+
+function PendingProposalOpener({ onNavigate }) {
+  const { proposals, setFocusId } = useProposals();
+  React.useEffect(() => {
+    const pending = sessionStorage.getItem(PENDING_PROPOSAL_KEY);
+    if (!pending || !proposals.some(p => p.id === pending)) return;
+    sessionStorage.removeItem(PENDING_PROPOSAL_KEY);
+    setFocusId(pending);
+    onNavigate('providers');
+  }, [proposals, setFocusId, onNavigate]);
+  return null;
+}
+
 function App() {
 
   const [currentUser, setCurrentUser] = useState(null);
@@ -125,7 +146,7 @@ React.useEffect(() => {
     learners:    'Learners',
     courses:     'Courses',
     departments: 'Departments',
-    trainers:    'Trainers',
+    providers:   'Training Providers',
     calendar:    'Training Calendar',
     reports:     'Reports',
     settings:    'Settings',
@@ -146,7 +167,7 @@ React.useEffect(() => {
       case 'learners':    return <LearnersPage     user={currentUser} />;
       case 'courses':     return <CoursesPage user={currentUser} dashboardPeriod={coursePeriod} onClearDashboardPeriod={() => setCoursePeriod(null)} />;
       case 'departments': return <DepartmentsPage  user={currentUser} />;
-      case 'trainers':    return <TrainersPage     user={currentUser} />;
+      case 'providers':   return <TrainingProvidersPage />;
       case 'calendar':    return <CalendarPage     user={currentUser} />;
       case 'reports':     return <ReportsPage      user={currentUser} />;
       case 'settings':    return <SettingsPage     user={currentUser} />;
@@ -182,25 +203,28 @@ React.useEffect(() => {
 
   // ── Logged in ──
   return (
-    <div style={{ display: 'flex', height: '100vh', fontFamily: 'Inter, sans-serif' }}>
-      <Sidebar
-        activePage={activePage}
-        onNavigate={navigateTo}
-        user={currentUser}
-        onLogout={handleLogout}
-      />
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <Topbar
-          title={pageTitles[activePage] || 'Dashboard'}
-          user={currentUser}
+    <ProposalsProvider user={currentUser}>
+      <PendingProposalOpener onNavigate={navigateTo} />
+      <div style={{ display: 'flex', height: '100vh', fontFamily: 'Inter, sans-serif' }}>
+        <Sidebar
+          activePage={activePage}
           onNavigate={navigateTo}
+          user={currentUser}
           onLogout={handleLogout}
         />
-        <div style={{ flex: 1, overflow: 'auto', background: '#f2f4f6' }}>
-          {renderPage()}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <Topbar
+            title={pageTitles[activePage] || 'Dashboard'}
+            user={currentUser}
+            onNavigate={navigateTo}
+            onLogout={handleLogout}
+          />
+          <div style={{ flex: 1, overflow: 'auto', background: '#f2f4f6' }}>
+            {renderPage()}
+          </div>
         </div>
       </div>
-    </div>
+    </ProposalsProvider>
   );
 }
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FiBarChart2, FiBookOpen, FiCalendar, FiCheckSquare, FiClipboard, FiEye, FiGrid, FiLayers, FiLogOut, FiSettings, FiUser, FiUsers } from 'react-icons/fi';
+import { FiBarChart2, FiBookOpen, FiBriefcase, FiCalendar, FiCheckSquare, FiClipboard, FiEye, FiGrid, FiLayers, FiLogOut, FiSettings, FiUsers } from 'react-icons/fi';
 
 // Admin sees all pages
 const ADMIN_LINKS = [
@@ -7,7 +7,7 @@ const ADMIN_LINKS = [
   { id: 'learners',    label: 'Learners',          icon: FiUsers },
   { id: 'courses',     label: 'Courses',           icon: FiBookOpen },
   { id: 'departments', label: 'Departments',       icon: FiLayers },
-  { id: 'trainers',    label: 'Trainers',          icon: FiUser },
+  { id: 'providers',   label: 'Training Providers', icon: FiBriefcase },
   { id: 'calendar',    label: 'Training Calendar', icon: FiCalendar },
   { id: 'reports',     label: 'Reports',           icon: FiBarChart2 },
   { id: 'compliance',  label: 'Compliance',        icon: FiCheckSquare },
@@ -18,6 +18,7 @@ const HOD_LINKS = [
   { id: 'dashboard',  label: 'Dashboard',  icon: FiGrid },
   { id: 'learners',   label: 'Learners',   icon: FiUsers },
   { id: 'courses',    label: 'Courses',    icon: FiBookOpen },
+  { id: 'providers',  label: 'Training Providers', icon: FiBriefcase },
   { id: 'reports',    label: 'Reports',    icon: FiBarChart2 },
   { id: 'compliance', label: 'Compliance', icon: FiCheckSquare },
 ];

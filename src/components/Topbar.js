@@ -15,6 +15,7 @@
 import React, { useRef, useState } from 'react';
 import { FiBell, FiLogOut, FiSettings } from 'react-icons/fi';
 import api from '../api';
+import { PROPOSAL_STATUS, describeProposal, useProposals } from '../context/ProposalsContext';
 
 function Topbar({ title, user, onNavigate, onLogout }) {
 
@@ -25,6 +26,13 @@ function Topbar({ title, user, onNavigate, onLogout }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState({ loading: false, error: false, courses: [] });
   const notificationButton = useRef(null);
+  const { unread: unreadProposals, isHod, setFocusId } = useProposals();
+
+  const openProposal = (id) => {
+    setNotificationsOpen(false);
+    setFocusId(id);
+    onNavigate('providers');
+  };
 
   const loadNotifications = async () => {
     setNotifications({ loading: true, error: false, courses: [] });
@@ -96,8 +104,39 @@ function Topbar({ title, user, onNavigate, onLogout }) {
             onClick={toggleNotifications}
           >
             <FiBell size={18} aria-hidden="true" />
+            {unreadProposals.length > 0 && (
+              <span style={styles.bellBadge} aria-label={`${unreadProposals.length} new proposal updates`}>
+                {unreadProposals.length}
+              </span>
+            )}
           </button>
           <div id="topbar-notifications" hidden={!notificationsOpen} style={styles.notificationPanel}>
+            {unreadProposals.length > 0 && (
+              <div style={styles.proposalSection}>
+                <h3 style={styles.notificationHeading}>Training proposals</h3>
+                <ul style={styles.notificationList}>
+                  {unreadProposals.map(proposal => {
+                    const { course } = describeProposal(proposal);
+                    const last = proposal.history[proposal.history.length - 1];
+                    return (
+                      <li key={proposal.id}>
+                        <button type="button" style={styles.proposalItem} onClick={() => openProposal(proposal.id)}>
+                          <span style={styles.proposalDot} />
+                          <span>
+                            <strong style={{ display: 'block', color: '#051c2c' }}>{course?.title}</strong>
+                            <span style={{ color: '#526174' }}>
+                              {isHod
+                                ? `${proposal.sentBy} proposed this to your department`
+                                : `${last.by}: ${PROPOSAL_STATUS[proposal.status]?.label}`}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
             <h3 style={styles.notificationHeading}>Upcoming courses</h3>
             <p style={styles.notificationText}>Scheduled to start in the next 7 days</p>
             <div aria-live="polite">
@@ -284,13 +323,60 @@ const styles = {
     position: 'absolute',
     top: 'calc(100% + 12px)',
     right: 0,
-    width: 'min(290px, 65vw)',
+    width: 'min(320px, 75vw)',
     zIndex: 20,
     padding: '12px',
     background: '#ffffff',
     border: '1px solid #e8ecf0',
     borderRadius: '8px',
     boxShadow: '0 4px 16px rgba(5,28,44,0.16)',
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: '-3px',
+    right: '-4px',
+    minWidth: '16px',
+    height: '16px',
+    padding: '0 4px',
+    borderRadius: '8px',
+    background: '#AF5F46',
+    color: '#ffffff',
+    fontSize: '10px',
+    fontWeight: '700',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxSizing: 'border-box',
+    border: '2px solid #ffffff',
+  },
+  proposalSection: {
+    paddingBottom: '10px',
+    marginBottom: '10px',
+    borderBottom: '1px solid #e8ecf0',
+  },
+  proposalItem: {
+    display: 'flex',
+    gap: '10px',
+    alignItems: 'flex-start',
+    width: '100%',
+    padding: '8px 6px',
+    background: '#fffbf3',
+    border: 'none',
+    borderRadius: '6px',
+    marginBottom: '4px',
+    textAlign: 'left',
+    fontSize: '12px',
+    lineHeight: 1.4,
+    cursor: 'pointer',
+    fontFamily: 'Inter, sans-serif',
+  },
+  proposalDot: {
+    width: '7px',
+    height: '7px',
+    borderRadius: '50%',
+    background: '#AF5F46',
+    marginTop: '5px',
+    flexShrink: 0,
   },
   notificationHeading: { fontSize: '14px', marginBottom: '4px', color: '#051c2c' },
   notificationText: { fontSize: '12px', color: '#526174', marginBottom: '8px' },
