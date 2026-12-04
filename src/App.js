@@ -79,6 +79,25 @@ function App() {
   };
 
   React.useEffect(() => {
+    if (!currentUser) return;
+    const originalFetch = window.fetch;
+    let ended = false;
+    window.fetch = async (...args) => {
+      const response = await originalFetch(...args);
+      if (response.status === 401 && !ended) {
+        const data = await response.clone().json().catch(() => null);
+        if (data?.code === 'ACCESS_REMOVED') {
+          ended = true;
+          alert('Your access has been removed. Please contact your admin.');
+          handleLogout();
+        }
+      }
+      return response;
+    };
+    return () => { window.fetch = originalFetch; };
+  }, [currentUser]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  React.useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
       try {

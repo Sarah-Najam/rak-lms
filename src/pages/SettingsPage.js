@@ -13,6 +13,9 @@ function SettingsPage({ user }) {
   const [saving,      setSaving]      = useState(false);
   const [accessLink,  setAccessLink]  = useState(null);
   const [linkBusyId,  setLinkBusyId]  = useState(null);
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [removing,    setRemoving]    = useState(false);
+  const [removeError, setRemoveError] = useState('');
 
   const createAccessLink = async (target) => {
     setLinkBusyId(target.id);
@@ -24,6 +27,30 @@ function SettingsPage({ user }) {
       alert('Could not create the link. Please try again.');
     } finally {
       setLinkBusyId(null);
+    }
+  };
+
+  const openRemove = (target) => {
+    setRemoveError('');
+    setRemoveTarget(target);
+  };
+
+  const confirmRemove = async () => {
+    if (!removeTarget) return;
+    setRemoving(true);
+    setRemoveError('');
+    try {
+      const result = await api.deleteUser(removeTarget.id);
+      if (result.ok) {
+        setUsers(prev => prev.filter(u => u.id !== removeTarget.id));
+        setRemoveTarget(null);
+      } else {
+        setRemoveError(result.error || 'Could not remove this user.');
+      }
+    } catch {
+      setRemoveError('Could not remove this user. Please try again.');
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -142,7 +169,7 @@ function SettingsPage({ user }) {
             <table style={styles.table}>
               <thead>
                 <tr style={styles.theadRow}>
-                  {['Name', 'Email', 'Role', 'Department', 'Designation', 'Status', 'Joined', ...(isAdmin ? ['Access'] : [])].map(h => (
+                  {['Name', 'Email', 'Role', 'Department', 'Designation', 'Status', 'Joined', ...(isAdmin ? ['Actions'] : [])].map(h => (
                     <th key={h} style={styles.th}>{h}</th>
                   ))}
                 </tr>
@@ -176,13 +203,18 @@ function SettingsPage({ user }) {
                     {isAdmin && (
                       <td style={styles.td}>
                         {(u.email || '').toLowerCase() !== (user?.email || '').toLowerCase() && (
-                          <button
-                            style={styles.linkBtn}
-                            disabled={linkBusyId === u.id}
-                            onClick={() => createAccessLink(u)}
-                          >
-                            {linkBusyId === u.id ? 'Creating…' : u.status === 'invited' ? 'Invite link' : 'Reset link'}
-                          </button>
+                          <div style={styles.actions}>
+                            <button
+                              style={styles.linkBtn}
+                              disabled={linkBusyId === u.id}
+                              onClick={() => createAccessLink(u)}
+                            >
+                              {linkBusyId === u.id ? 'Creating…' : u.status === 'invited' ? 'Invite link' : 'Reset link'}
+                            </button>
+                            <button style={styles.removeBtn} onClick={() => openRemove(u)}>
+                              Remove
+                            </button>
+                          </div>
                         )}
                       </td>
                     )}
@@ -236,6 +268,33 @@ function SettingsPage({ user }) {
                   : 'This link works once, until the account is activated.'}
                 {' '}Share it only with this person, for example in a direct Teams message.
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {removeTarget && (
+        <div style={styles.overlay} onClick={() => !removing && setRemoveTarget(null)}>
+          <div style={{ ...styles.modal, maxWidth: '460px' }} role="dialog" aria-modal="true" aria-label="Remove user" onClick={e => e.stopPropagation()}>
+            <div style={styles.modalHeader}>
+              <span style={styles.modalTitle}>Remove user</span>
+              <button style={styles.modalClose} onClick={() => setRemoveTarget(null)} disabled={removing} aria-label="Close">×</button>
+            </div>
+            <div style={styles.modalBody}>
+              <div style={{ fontSize: '14px', color: '#051c2c', lineHeight: 1.6 }}>
+                Remove <strong>{removeTarget.full_name || removeTarget.name}</strong> ({removeTarget.email})?
+              </div>
+              <div style={{ fontSize: '13px', color: '#5a6878', lineHeight: 1.6, marginTop: '8px' }}>
+                They will lose access immediately. Their training requests and history will be kept.
+                You can invite this email again later.
+              </div>
+              {removeError && <div style={styles.removeError}>{removeError}</div>}
+            </div>
+            <div style={styles.modalFooter}>
+              <button style={styles.cancelBtn} onClick={() => setRemoveTarget(null)} disabled={removing}>Cancel</button>
+              <button style={styles.dangerBtn} onClick={confirmRemove} disabled={removing}>
+                {removing ? 'Removing…' : 'Remove'}
+              </button>
             </div>
           </div>
         </div>
@@ -377,6 +436,10 @@ const styles = {
   td:            { padding: '14px 16px', fontSize: '13px', color: '#051c2c', verticalAlign: 'middle' },
   avatar:        { width: '32px', height: '32px', borderRadius: '50%', background: '#051c2c', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: '700', flexShrink: 0 },
   linkBtn:       { padding: '6px 12px', background: '#ffffff', border: '1.5px solid #e8ecf0', borderRadius: '8px', fontSize: '12px', fontWeight: '600', color: '#051c2c', cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'Inter, sans-serif' },
+  actions:       { display: 'flex', gap: '8px', alignItems: 'center' },
+  removeBtn:     { padding: '6px 12px', background: '#ffffff', border: '1.5px solid #fecaca', borderRadius: '8px', fontSize: '12px', fontWeight: '600', color: '#b91c1c', cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'Inter, sans-serif' },
+  dangerBtn:     { padding: '9px 24px', background: '#b91c1c', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', color: '#ffffff', fontFamily: 'Inter, sans-serif' },
+  removeError:   { marginTop: '14px', background: '#fee2e2', border: '1px solid #fecaca', borderRadius: '8px', padding: '10px 12px', fontSize: '12.5px', color: '#991b1b' },
   linkBox:       { fontSize: '11.5px', color: '#051c2c', wordBreak: 'break-all', fontFamily: 'monospace', background: '#f8f9fa', border: '1px solid #e8ecf0', borderRadius: '8px', padding: '12px' },
   emailedNote:   { marginBottom: '14px', background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '10px 12px', fontSize: '12.5px', color: '#15803d', fontWeight: '600' },
   linkNote:      { marginTop: '14px', background: '#fef9c3', border: '1px solid #fde68a', borderRadius: '8px', padding: '10px 12px', fontSize: '12px', color: '#92400e', lineHeight: 1.5 },

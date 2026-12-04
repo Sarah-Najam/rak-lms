@@ -38,6 +38,12 @@ forgotPassword: (email) =>
       body: JSON.stringify({ email }),
     }).then(r => r.json()),
 
+  deleteUser: (userId) =>
+    fetch(`${BASE_URL}/auth/users/${userId}`, {
+      method: 'DELETE',
+      headers: headers(),
+    }).then(r => r.json().then(data => ({ ok: r.ok, ...data }))),
+
   getAccessLink: (userId) =>
     fetch(`${BASE_URL}/auth/users/${userId}/access-link`, {
       method: 'POST',
