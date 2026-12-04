@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api';
+import TrainingRequestsPanel from '../components/requests/TrainingRequestsPanel';
 
 function DashboardPage({ user, onNavigate }) {
   const canOpenCalendar = user?.role !== 'hod';
+  const isHod = user?.role === 'hod';
 
   const [stats,        setStats]        = useState(null);
   const [nationalityCounts, setNationalityCounts] = useState(null);
@@ -128,6 +130,8 @@ function DashboardPage({ user, onNavigate }) {
           </select>
         </div>
       </div>
+
+      {isHod && <TrainingRequestsPanel />}
 
       <style>{dashboardGridStyles}</style>
       <div className="lms-dashboard-grid">
@@ -368,6 +372,12 @@ function DashboardPage({ user, onNavigate }) {
 
         </div>
       </div>
+
+      {!isHod && (
+        <div style={{ marginTop: '24px' }}>
+          <TrainingRequestsPanel />
+        </div>
+      )}
     </div>
   );
 }

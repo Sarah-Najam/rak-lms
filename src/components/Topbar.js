@@ -15,7 +15,8 @@
 import React, { useRef, useState } from 'react';
 import { FiBell, FiLogOut, FiSettings } from 'react-icons/fi';
 import api from '../api';
-import { PROPOSAL_STATUS, useProposals } from '../context/ProposalsContext';
+import { useTrainingRequests } from '../context/TrainingRequestsContext';
+import { EVENT_LABELS } from './requests/requestUi';
 
 function Topbar({ title, user, onNavigate, onLogout }) {
 
@@ -26,12 +27,12 @@ function Topbar({ title, user, onNavigate, onLogout }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState({ loading: false, error: false, courses: [] });
   const notificationButton = useRef(null);
-  const { unread: unreadProposals, isHod, setFocusId } = useProposals();
+  const { unread: unreadRequests, setFocusId } = useTrainingRequests();
 
-  const openProposal = (id) => {
+  const openRequest = (id) => {
     setNotificationsOpen(false);
+    onNavigate('dashboard');
     setFocusId(id);
-    onNavigate('providers');
   };
 
   const loadNotifications = async () => {
@@ -104,40 +105,30 @@ function Topbar({ title, user, onNavigate, onLogout }) {
             onClick={toggleNotifications}
           >
             <FiBell size={18} aria-hidden="true" />
-            {unreadProposals.length > 0 && (
-              <span style={styles.bellBadge} aria-label={`${unreadProposals.length} new proposal updates`}>
-                {unreadProposals.length}
+            {unreadRequests.length > 0 && (
+              <span style={styles.bellBadge} aria-label={`${unreadRequests.length} training request updates`}>
+                {unreadRequests.length}
               </span>
             )}
           </button>
           <div id="topbar-notifications" hidden={!notificationsOpen} style={styles.notificationPanel}>
-            {unreadProposals.length > 0 && (
+            {unreadRequests.length > 0 && (
               <div style={styles.proposalSection}>
-                <h3 style={styles.notificationHeading}>Training proposals</h3>
+                <h3 style={styles.notificationHeading}>Training requests</h3>
                 <ul style={styles.notificationList}>
-                  {unreadProposals.map(proposal => {
-                    return (
-                      <li key={proposal.id}>
-                        <button type="button" style={styles.proposalItem} onClick={() => openProposal(proposal.id)}>
-                          <span style={styles.proposalDot} />
-                          <span>
-                            <strong style={{ display: 'block', color: '#051c2c' }}>{proposal.course_title}</strong>
-                            <span style={{ color: '#526174' }}>
-                              {isHod
-                                ? (proposal.last_action === 'revised'
-                                  ? `${proposal.last_by} sent an updated proposal`
-                                  : proposal.status === 'withdrawn'
-                                    ? `${proposal.last_by} withdrew this proposal`
-                                    : proposal.status === 'meeting_requested'
-                                      ? `${proposal.last_by} agreed to your suggested course`
-                                      : `${proposal.sent_by_name} proposed this to your department`)
-                                : `${proposal.last_by}: ${PROPOSAL_STATUS[proposal.status]?.label}`}
-                            </span>
+                  {unreadRequests.map(request => (
+                    <li key={request.id}>
+                      <button type="button" style={styles.proposalItem} onClick={() => openRequest(request.id)}>
+                        <span style={styles.proposalDot} />
+                        <span>
+                          <strong style={{ display: 'block', color: '#051c2c' }}>{request.title}</strong>
+                          <span style={{ color: '#526174' }}>
+                            {request.last_by} {EVENT_LABELS[request.last_action] || 'updated this request'}
                           </span>
-                        </button>
-                      </li>
-                    );
-                  })}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
                 </ul>
               </div>
             )}
