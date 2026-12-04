@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api';
 import Pagination from '../components/Pagination';
+import { formatTotalHours } from '../utils/hours';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -296,7 +297,7 @@ function DepartmentsPage() {
                     </td>
                     <td style={{ ...styles.td, fontWeight: 600 }}>{dept.course_count || 0}</td>
                     <td style={{ ...styles.td, fontWeight: 600 }}>
-                      {+dept.total_training_hours > 0 ? (+dept.total_training_hours) + 'h' : '—'}
+                      {+dept.total_training_hours > 0 ? formatTotalHours(dept.total_training_hours) : '—'}
                     </td>
                     <td style={styles.td}>
                       <button style={styles.viewBtn} onClick={() => openDetail(dept)}>View</button>
@@ -368,7 +369,7 @@ function DepartmentsPage() {
                   ['Total Learners',   currentLearners.length],
                   ['Active',           currentLearners.filter(l => l.status === 'Active').length],
                   ['Enrolled Courses', Object.values(learnerCourses).reduce((s, lc) => s + lc.filter(c => !c.department_id_at_enrollment || c.department_id_at_enrollment === selected.id).length, 0)],
-                  ['Training Hours',   (+selected.total_training_hours > 0 ? +selected.total_training_hours + 'h' : '0h')],
+                  ['Training Hours',   formatTotalHours(selected.total_training_hours)],
                 ].map(([k, v]) => (
                   <div key={k} style={styles.profileStatCard}>
                     <div style={styles.profileStatNum}>{v}</div>
