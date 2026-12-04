@@ -121,6 +121,7 @@ function RequestTrainingModal({ onClose }) {
               <input aria-label="Date" type="date" min={today()} style={{ ...ui.input, flex: 1 }} value={form.date} onChange={set('date')} />
             )}
           </div>
+          <div style={styles.hint}>Select the approximate month or date when you want this training to take place.</div>
         </div>
         <div style={{ flex: 2, minWidth: '200px' }}>
           <FieldLabel htmlFor="rt-duration">Duration *</FieldLabel>
@@ -184,6 +185,7 @@ function RequestTrainingModal({ onClose }) {
       <div style={styles.field}>
         <FieldLabel htmlFor="rt-audience">Target audience</FieldLabel>
         <input id="rt-audience" style={ui.input} value={form.target_audience} onChange={set('target_audience')} maxLength={200} placeholder="e.g. New sales agents joined in the last 6 months" />
+        <div style={styles.hint}>Mention the departments or designations you want included, e.g. Sales – Property Consultants, Team Leaders.</div>
       </div>
 
       {error && <Notice>{error}</Notice>}
@@ -199,6 +201,7 @@ const styles = {
   segmentActive: { background: colors.navy, color: '#ffffff', fontWeight: '600' },
   bullet:        { width: '24px', height: '24px', borderRadius: '50%', background: '#eef2f6', color: colors.navy, fontSize: '11px', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   iconBtn:       { background: 'none', border: 'none', cursor: 'pointer', color: colors.muted, padding: '6px', display: 'inline-flex' },
+  hint:          { fontSize: '11.5px', color: colors.muted, marginTop: '6px', lineHeight: 1.4 },
   addBtn:        { display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: colors.gold, fontWeight: '700', fontSize: '12.5px', cursor: 'pointer', padding: '4px 0', fontFamily: 'Inter, sans-serif' },
 };
 
