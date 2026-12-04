@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api';
 import TrainingRequestsPanel from '../components/requests/TrainingRequestsPanel';
+import ExpiringTrainingsPanel from '../components/expiry/ExpiringTrainingsPanel';
 
 function DashboardPage({ user, onNavigate }) {
   const canOpenCalendar = user?.role !== 'hod';
@@ -372,6 +373,7 @@ function DashboardPage({ user, onNavigate }) {
 
       <div style={{ marginTop: '24px' }}>
         <TrainingRequestsPanel />
+        <ExpiringTrainingsPanel user={user} onNavigate={onNavigate} />
       </div>
     </div>
   );
