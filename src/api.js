@@ -38,6 +38,12 @@ forgotPassword: (email) =>
       body: JSON.stringify({ email }),
     }).then(r => r.json()),
 
+  getAccessLink: (userId) =>
+    fetch(`${BASE_URL}/auth/users/${userId}/access-link`, {
+      method: 'POST',
+      headers: headers(),
+    }).then(r => r.json()),
+
   verifyReset: (token) =>
     fetch(`${BASE_URL}/auth/verify-reset/${token}`).then(r => r.json()),
   setPassword: (token, password) =>

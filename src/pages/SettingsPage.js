@@ -11,6 +11,21 @@ function SettingsPage({ user }) {
   const [showInvite,  setShowInvite]  = useState(false);
   const [inviteResult,setInviteResult]= useState(null);
   const [saving,      setSaving]      = useState(false);
+  const [accessLink,  setAccessLink]  = useState(null);
+  const [linkBusyId,  setLinkBusyId]  = useState(null);
+
+  const createAccessLink = async (target) => {
+    setLinkBusyId(target.id);
+    try {
+      const result = await api.getAccessLink(target.id);
+      if (result?.link) setAccessLink(result);
+      else alert(result?.error || 'Could not create the link.');
+    } catch {
+      alert('Could not create the link. Please try again.');
+    } finally {
+      setLinkBusyId(null);
+    }
+  };
 
   const emptyInvite = {
     name: '', email: '', role: 'hod', designation: '', department_id: '',
@@ -50,7 +65,7 @@ function SettingsPage({ user }) {
         designation:   inviteForm.designation,
         department_id: inviteForm.department_id ? +inviteForm.department_id : null,
       });
-      if (result.inviteUrl) {
+      if (result.inviteLink) {
         setInviteResult(result);
         setInviteForm(emptyInvite);
         // Refresh users list
@@ -127,7 +142,7 @@ function SettingsPage({ user }) {
             <table style={styles.table}>
               <thead>
                 <tr style={styles.theadRow}>
-                  {['Name', 'Email', 'Role', 'Department', 'Designation', 'Status', 'Joined'].map(h => (
+                  {['Name', 'Email', 'Role', 'Department', 'Designation', 'Status', 'Joined', ...(isAdmin ? ['Access'] : [])].map(h => (
                     <th key={h} style={styles.th}>{h}</th>
                   ))}
                 </tr>
@@ -158,6 +173,19 @@ function SettingsPage({ user }) {
                     <td style={{ ...styles.td, fontSize: '12px', color: '#9baabb' }}>
                       {u.created_at ? new Date(u.created_at).toLocaleDateString('en-GB') : '—'}
                     </td>
+                    {isAdmin && (
+                      <td style={styles.td}>
+                        {(u.email || '').toLowerCase() !== (user?.email || '').toLowerCase() && (
+                          <button
+                            style={styles.linkBtn}
+                            disabled={linkBusyId === u.id}
+                            onClick={() => createAccessLink(u)}
+                          >
+                            {linkBusyId === u.id ? 'Creating…' : u.status === 'invited' ? 'Invite link' : 'Reset link'}
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -170,6 +198,48 @@ function SettingsPage({ user }) {
           </div>
         )}
       </div>
+
+      {accessLink && (
+        <div style={styles.overlay} onClick={() => setAccessLink(null)}>
+          <div style={styles.modal} role="dialog" aria-modal="true" aria-label="Access link" onClick={e => e.stopPropagation()}>
+            <div style={styles.modalHeader}>
+              <span style={styles.modalTitle}>
+                {accessLink.type === 'invite' ? 'Invitation link' : 'Password reset link'}
+              </span>
+              <button style={styles.modalClose} onClick={() => setAccessLink(null)} aria-label="Close">×</button>
+            </div>
+            <div style={styles.modalBody}>
+              {accessLink.emailed && (
+                <div style={styles.emailedNote}>
+                  ✓ This link has been emailed to {accessLink.email}. You can also copy it below.
+                </div>
+              )}
+              <p style={{ fontSize: '13px', color: '#5a6878', lineHeight: 1.6, margin: '0 0 14px' }}>
+                {accessLink.emailed ? 'If needed, you can also send this link to' : 'Send this link to'} <strong style={{ color: '#051c2c' }}>{accessLink.name || accessLink.email}</strong> ({accessLink.email}).
+                {accessLink.type === 'invite'
+                  ? ' They will use it to set their password and activate their account.'
+                  : ' They will use it to choose a new password. Their current password keeps working until they do.'}
+              </p>
+              <div style={styles.linkBox}>{accessLink.link}</div>
+              <button
+                style={{ ...styles.linkBtn, marginTop: '10px' }}
+                onClick={() => {
+                  navigator.clipboard.writeText(accessLink.link);
+                  alert('Link copied.');
+                }}
+              >
+                Copy link
+              </button>
+              <div style={styles.linkNote}>
+                {accessLink.expires_at
+                  ? `This link works once and expires on ${new Date(accessLink.expires_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`
+                  : 'This link works once, until the account is activated.'}
+                {' '}Share it only with this person, for example in a direct Teams message.
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── INVITE USER MODAL — admin only ── */}
       {showInvite && isAdmin && (
@@ -199,11 +269,11 @@ function SettingsPage({ user }) {
                       Invite Link
                     </div>
                     <div style={{ fontSize: '12px', color: '#051c2c', wordBreak: 'break-all', fontFamily: 'monospace', background: '#ffffff', border: '1px solid #e8ecf0', borderRadius: '6px', padding: '10px 12px' }}>
-                      {inviteResult.inviteUrl}
+                      {inviteResult.inviteLink}
                     </div>
                     <button
                       onClick={() => {
-                        navigator.clipboard.writeText(inviteResult.inviteUrl);
+                        navigator.clipboard.writeText(inviteResult.inviteLink);
                         alert('Link copied to clipboard!');
                       }}
                       style={{ marginTop: '10px', background: '#051c2c', color: '#ffffff', border: 'none', borderRadius: '6px', padding: '8px 16px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
@@ -306,6 +376,10 @@ const styles = {
   tr:            { borderBottom: '1px solid #f0f2f4' },
   td:            { padding: '14px 16px', fontSize: '13px', color: '#051c2c', verticalAlign: 'middle' },
   avatar:        { width: '32px', height: '32px', borderRadius: '50%', background: '#051c2c', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: '700', flexShrink: 0 },
+  linkBtn:       { padding: '6px 12px', background: '#ffffff', border: '1.5px solid #e8ecf0', borderRadius: '8px', fontSize: '12px', fontWeight: '600', color: '#051c2c', cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'Inter, sans-serif' },
+  linkBox:       { fontSize: '11.5px', color: '#051c2c', wordBreak: 'break-all', fontFamily: 'monospace', background: '#f8f9fa', border: '1px solid #e8ecf0', borderRadius: '8px', padding: '12px' },
+  emailedNote:   { marginBottom: '14px', background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '10px 12px', fontSize: '12.5px', color: '#15803d', fontWeight: '600' },
+  linkNote:      { marginTop: '14px', background: '#fef9c3', border: '1px solid #fde68a', borderRadius: '8px', padding: '10px 12px', fontSize: '12px', color: '#92400e', lineHeight: 1.5 },
   overlay:       { position: 'fixed', inset: 0, background: 'rgba(5,28,44,0.55)', zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' },
   modal:         { background: '#ffffff', borderRadius: '16px', width: '100%', maxWidth: '540px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 24px 64px rgba(5,28,44,0.25)' },
   modalHeader:   { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px 24px', borderBottom: '1px solid #e8ecf0', position: 'sticky', top: 0, background: '#ffffff', zIndex: 1 },

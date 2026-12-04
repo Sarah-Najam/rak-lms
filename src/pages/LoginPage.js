@@ -36,8 +36,8 @@ function LoginPage({ onLogin }) {
     setLoading(true);
     try {
       const data = await api.forgotPassword(resetEmail);
-      if (data.resetUrl) {
-        setResetResult(data);
+      if (data.message) {
+        setResetResult({ ...data, email: resetEmail.trim() });
         setView('forgot-sent');
       } else {
         setError(data.error || 'Could not process request.');
@@ -167,7 +167,7 @@ function LoginPage({ onLogin }) {
                   disabled={loading}
                   style={{ ...styles.submitBtn, opacity: loading ? 0.7 : 1 }}
                 >
-                  {loading ? 'Processing...' : 'Generate Reset Link'}
+                  {loading ? 'Processing...' : 'Send Reset Link'}
                 </button>
               </form>
 
@@ -179,32 +179,27 @@ function LoginPage({ onLogin }) {
             <>
               <div style={{ textAlign: 'center', marginBottom: '20px' }}>
                 <div style={{ fontSize: '48px', marginBottom: '12px' }}>🔑</div>
-                <div style={styles.welcomeText}>Reset Link Generated</div>
-                <div style={styles.welcomeSub}>
-                  Share this link with <strong>{resetResult.email}</strong> so they can set a new password.
-                </div>
+                {resetResult.emailEnabled === false ? (
+                  <>
+                    <div style={styles.welcomeText}>Ask your admin for a reset link</div>
+                    <div style={styles.welcomeSub}>
+                      For your security, reset links are not shown here. Your LMS admin can send a reset link for <strong>{resetResult.email}</strong> from the Settings page.
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div style={styles.welcomeText}>Check your email</div>
+                    <div style={styles.welcomeSub}>
+                      If an account exists for <strong>{resetResult.email}</strong>, a password reset link has been sent to it. The link works for 1 hour.
+                    </div>
+                  </>
+                )}
               </div>
 
-              <div style={styles.resetLinkBox}>
-                <div style={{ fontSize: '11px', fontWeight: '700', color: '#9baabb', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
-                  Password Reset Link
-                </div>
-                <div style={styles.resetLinkText}>
-                  {resetResult.resetUrl}
-                </div>
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(resetResult.resetUrl);
-                    alert('Link copied to clipboard!');
-                  }}
-                  style={styles.copyBtn}
-                >
-                  📋 Copy Link
-                </button>
-              </div>
-
-              <div style={{ background: '#fef9c3', border: '1px solid #fde68a', borderRadius: '8px', padding: '12px 14px', fontSize: '12px', color: '#92400e', marginBottom: '20px' }}>
-                ⚠️ This link expires in <strong>1 hour</strong>. Share it securely via email or messaging.
+              <div style={{ background: '#f8f9fa', border: '1px solid #e8ecf0', borderRadius: '8px', padding: '12px 14px', fontSize: '12px', color: '#5a6878', lineHeight: 1.6, marginBottom: '20px' }}>
+                {resetResult.emailEnabled === false
+                  ? 'Contact your LMS admin on Teams or by email. Your current password keeps working until you set a new one.'
+                  : 'No email after a few minutes? Check your junk folder, or ask your LMS admin to send you a reset link.'}
               </div>
 
               <button
