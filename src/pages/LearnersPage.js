@@ -348,9 +348,6 @@ function LearnersPage({ user }) {
         )}
         <GenderStat label="Emirati Male" count={emiratiMale.length} total={emiratiMale.length + emiratiFemale.length} Icon={TbGenderMale} color="#AF5F46" />
         <GenderStat label="Emirati Female" count={emiratiFemale.length} total={emiratiMale.length + emiratiFemale.length} Icon={TbGenderFemale} color="#c27a63" />
-        {activeTab === 'all' && (
-          <MiniStatColor label="Gender Not Recorded" value={learners.length - allMale.length - allFemale.length} color="#BEC8BE" sub="update on the learner's profile" textDark />
-        )}
       </div>
 
       <div style={styles.tableHeader}>
