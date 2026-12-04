@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../api';
 import TrainingRequestsPanel from '../components/requests/TrainingRequestsPanel';
 import ExpiringTrainingsPanel from '../components/expiry/ExpiringTrainingsPanel';
+import { formatTotalHours } from '../utils/hours';
 
 function DashboardPage({ user, onNavigate }) {
   const canOpenCalendar = user?.role !== 'hod';
@@ -178,7 +179,7 @@ function DashboardPage({ user, onNavigate }) {
             <div className="lms-interactive-card" style={{ ...styles.statCard, gridArea: 'hours', background: '#7a9e7a' }}>
               <button type="button" className="lms-card-action" aria-label="Open Reports for training hours" onClick={() => onNavigate('reports')} />
               <div style={styles.statIcon}>⏱️</div>
-              <div style={styles.statNum}>{stats?.totalTrainingHours || 0}h</div>
+              <div style={styles.statNum}>{formatTotalHours(stats?.totalTrainingHours)}</div>
               <div style={styles.statLabel}>Total Training Hours</div>
               <div style={styles.statSub}>{selectedYear}</div>
             </div>

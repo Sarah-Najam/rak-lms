@@ -8,6 +8,7 @@ import Pagination from '../components/Pagination';
 import { CertificatePDF } from '../components/CertificateTemplate';
 import { formatCertDate, safeFileName } from '../utils/certificateUtils';
 import { useExpiringTrainings } from '../context/ExpiringTrainingsContext';
+import { formatHours, formatTotalHours, roundHours } from '../utils/hours';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -409,7 +410,7 @@ const fmtFileSize = (bytes) => {
     setEditForm({
       title: course.title || '', description: course.description || '',
       duration: course.duration_days || '', institute: course.institute || '',
-      hours: course.duration_hours || '', cost: course.cost_estimated || '',
+      hours: course.duration_hours ? roundHours(course.duration_hours) : '', cost: course.cost_estimated || '',
       budgetRealized: course.budget_realized || '',
       startDate: course.start_date ? course.start_date.split('T')[0] : '',
       endDate: course.end_date ? course.end_date.split('T')[0] : '',
@@ -675,7 +676,7 @@ const fmtFileSize = (bytes) => {
                           padding: '2px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: '700',
                         }}>{attRate}</span>
                       </td>
-                      <td style={{ ...styles.td, fontWeight: 600 }}>{totalHours > 0 ? totalHours + 'h' : '—'}</td>
+                      <td style={{ ...styles.td, fontWeight: 600 }}>{totalHours > 0 ? formatTotalHours(totalHours) : '—'}</td>
                       <td style={styles.td}>
                         <button style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                           onClick={() => openFeedbackPopup(course)}>
@@ -804,11 +805,11 @@ const fmtFileSize = (bytes) => {
                 {[
                   ['Start Date', fmtDate(selected.start_date)],
                   ['End Date', fmtDate(selected.end_date)],
-                  ['Training Hours', (selected.duration_hours || 0) + 'h'],
+                  ['Training Hours', formatHours(selected.duration_hours)],
                   ['Enrolled', selected.enrolled_count || 0],
                   ['Attended', selected.attended_count || 0],
                   ['Participation Rate', selected.enrolled_count > 0 ? Math.round((+selected.attended_count || 0) / (+selected.enrolled_count) * 100) + '%' : '—'],
-                  ['Total Learning Hours', ((+selected.duration_hours || 0) * (+selected.attended_count || 0)) + 'h'],
+                  ['Total Learning Hours', formatTotalHours((+selected.duration_hours || 0) * (+selected.attended_count || 0))],
                   ['Status', selected.status],
                 ].map(([k, v]) => (
                   <div key={k} style={styles.infoBarItem}>

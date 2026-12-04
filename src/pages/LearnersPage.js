@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api';
 import Pagination from '../components/Pagination';
+import { formatHours, formatTotalHours } from '../utils/hours';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -671,7 +672,7 @@ function LearnersPage({ user }) {
                 {[
                   ['Courses Enrolled', enrolledCount,                '#051c2c'],
                   ['Courses Attended', completedCount,                '#15803d'],
-                  ['Training Hours',   totalTrainingHours + 'h',      '#0369a1'],
+                  ['Training Hours',   formatTotalHours(totalTrainingHours), '#0369a1'],
                   ['Pending',          enrolledCount - completedCount, '#a16207'],
                 ].map(([label, value, color]) => (
                   <div key={label} style={styles.trainingStat}>
@@ -707,7 +708,7 @@ function LearnersPage({ user }) {
                             <div style={{ fontSize: '11px', color: '#9baabb', marginTop: '2px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                               <span>{course.institute || '—'}</span>
                               <span>·</span>
-                              <span>{course.duration_hours || 0}h</span>
+                              <span>{formatHours(course.duration_hours)}</span>
                               {course.start_date && (
                                 <><span>·</span><span>{new Date(course.start_date).toLocaleDateString('en-GB')}</span></>
                               )}
@@ -894,7 +895,7 @@ function LearnersPage({ user }) {
                           <div style={{ flex: 1 }}>
                             <div style={{ fontSize: '13px', fontWeight: '600', color: '#051c2c' }}>{course.title}</div>
                             <div style={{ fontSize: '11px', color: '#9baabb', marginTop: '2px' }}>
-                              {course.institute || '—'} · {course.duration_hours || 0}h ·
+                              {course.institute || '—'} · {formatHours(course.duration_hours)} ·
                               <span style={{ marginLeft: '4px', color: course.status === 'Completed' ? '#15803d' : course.status === 'Ongoing' ? '#1d4ed8' : '#a16207' }}>
                                 {course.status}
                               </span>

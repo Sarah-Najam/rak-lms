@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 import api from '../api';
+import { formatTotalHours, roundHours } from '../utils/hours';
 
 function ReportsPage({ user }) {
 
@@ -101,7 +102,7 @@ function ReportsPage({ user }) {
         ['Total Enrolled (records)',  stats?.totalEnrolled    || 0],
         ['Total Attended (records)',  stats?.totalAttended    || 0],
         ['Participation Rate',        (stats?.participationRate || 0) + '%'],
-        ['Total Training Hours',      stats?.totalTrainingHours || 0],
+        ['Total Training Hours',      Math.round((Number(stats?.totalTrainingHours) || 0) * 10) / 10],
         ['Learners Trained (unique)', stats?.totalLearnersTrainedThisYear || 0],
         ['Satisfaction Score',        (stats?.overallSatisfaction || 0) + '%'],
         [],
@@ -129,7 +130,7 @@ function ReportsPage({ user }) {
           c.title || '', c.type || '', c.training_type || 'Developmental', c.status || '',
           c.start_date ? new Date(c.start_date).toLocaleDateString('en-GB') : '',
           c.end_date   ? new Date(c.end_date).toLocaleDateString('en-GB')   : '',
-          c.duration_hours || 0, enrolled, attended,
+          roundHours(c.duration_hours), enrolled, attended,
           enrolled > 0 ? Math.round(attended / enrolled * 100) + '%' : '—',
           +c.stars > 0 ? Math.round((+c.stars / 5) * 100) + '%' : '—',
         ];
@@ -198,8 +199,8 @@ function ReportsPage({ user }) {
       headers: ['Course Name', 'Duration (hrs)', 'Attended', 'Total Hours'],
       rows: filteredCourses
         .filter(c => +c.duration_hours > 0)
-        .map(c => [c.title, c.duration_hours || 0, c.attended_count || 0, ((+c.duration_hours || 0) * (+c.attended_count || 0)) + 'h'])
-        .sort((a, b) => parseInt(b[3]) - parseInt(a[3])),
+        .map(c => [c.title, roundHours(c.duration_hours), c.attended_count || 0, formatTotalHours((+c.duration_hours || 0) * (+c.attended_count || 0))])
+        .sort((a, b) => parseFloat(b[3]) - parseFloat(a[3])),
     },
     completedCourses: {
       title: 'Completed Courses',
@@ -352,7 +353,7 @@ function ReportsPage({ user }) {
         <StatCard icon="📝" num={stats.totalEnrolled}             label="Enrolled"             color="#051C2C" sub="click to see who"     onClick={() => openDrillDown('enrolled')} />
         <StatCard icon="🎯" num={stats.totalAttended}             label="Attended"             color="#A5C8D2" sub="click to see who"     onClick={() => openDrillDown('attended')} textDark />
         <StatCard icon="📊" num={stats.participationRate + '%'}   label="Participation Rate"   color="#AF5F46" sub="enrolled vs attended" onClick={() => openDrillDown('participationRate')} />
-        <StatCard icon="⏱️" num={stats.totalTrainingHours + 'h'} label="Total Training Hours" color="#BEC8BE" sub="click for breakdown"  onClick={() => openDrillDown('trainingHours')} textDark />
+        <StatCard icon="⏱️" num={formatTotalHours(stats.totalTrainingHours)} label="Total Training Hours" color="#BEC8BE" sub="click for breakdown"  onClick={() => openDrillDown('trainingHours')} textDark />
       </div>
 
       {/* ── BUDGET SECTION ── */}
