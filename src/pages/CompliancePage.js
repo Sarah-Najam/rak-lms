@@ -65,6 +65,8 @@ function CompliancePage({ user }) {
         l.compliant ? '✅ Compliant' : '❌ Non-Compliant',
         ...l.courseStatus.map(cs =>
           cs.status === 'attended' ? '✅ Attended' :
+          cs.status === 'expiring' ? `⚠️ Expiring ${formatExpiry(cs.expiryDate)}` :
+          cs.status === 'expired'  ? `⌛ Expired ${formatExpiry(cs.expiryDate)}` :
           cs.status === 'enrolled' ? '⏳ Enrolled' : '❌ Not Enrolled'
         ),
       ]);
@@ -112,6 +114,8 @@ function CompliancePage({ user }) {
 
   const getCellColor = (status) => {
     if (status === 'attended')     return { bg: '#dcfce7', color: '#15803d', label: '✅' };
+    if (status === 'expiring')     return { bg: '#ffedd5', color: '#c2410c', label: '⚠' };
+    if (status === 'expired')      return { bg: '#7f1d1d', color: '#ffffff', label: '⌛' };
     if (status === 'enrolled')     return { bg: '#fef9c3', color: '#a16207', label: '⏳' };
     return                                { bg: '#fee2e2', color: '#991b1b', label: '✗' };
   };
@@ -318,7 +322,7 @@ function CompliancePage({ user }) {
                             display: 'inline-block', padding: '4px 10px', borderRadius: '8px',
                             background: cell.bg, color: cell.color,
                             fontSize: '12px', fontWeight: '600',
-                          }} title={cs.status === 'attended' ? 'Attended' : cs.status === 'enrolled' ? 'Enrolled (Not Yet Attended)' : 'Not Enrolled'}>
+                          }} title={statusTitle(cs)}>
                             {cell.label}
                           </span>
                         </td>
@@ -345,6 +349,14 @@ function CompliancePage({ user }) {
           <span style={{ background: '#dcfce7', color: '#15803d', padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: '600' }}>✅ Attended</span>
         </span>
         <span style={styles.legendItem}>
+          <span style={{ background: '#ffedd5', color: '#c2410c', padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: '600' }}>⚠ Expiring soon</span>
+          <span style={{ fontSize: '11px', color: '#9baabb' }}>(certificate expires soon)</span>
+        </span>
+        <span style={styles.legendItem}>
+          <span style={{ background: '#7f1d1d', color: '#ffffff', padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: '600' }}>⌛ Expired</span>
+          <span style={{ fontSize: '11px', color: '#9baabb' }}>(needs refresher, not compliant)</span>
+        </span>
+        <span style={styles.legendItem}>
           <span style={{ background: '#fef9c3', color: '#a16207', padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: '600' }}>⏳ Enrolled</span>
           <span style={{ fontSize: '11px', color: '#9baabb' }}>(not yet attended)</span>
         </span>
@@ -356,6 +368,17 @@ function CompliancePage({ user }) {
     </div>
   );
 }
+
+const formatExpiry = (value) =>
+  value ? new Date(`${value}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+const statusTitle = (cs) => {
+  if (cs.status === 'attended') return 'Attended';
+  if (cs.status === 'expiring') return `Attended · certificate expires on ${formatExpiry(cs.expiryDate)}`;
+  if (cs.status === 'expired')  return `Certificate expired on ${formatExpiry(cs.expiryDate)}`;
+  if (cs.status === 'enrolled') return 'Enrolled (Not Yet Attended)';
+  return 'Not Enrolled';
+};
 
 const styles = {
   page:           { padding: '30px', minHeight: '100vh', background: '#f2f4f6', fontFamily: 'Inter, sans-serif' },

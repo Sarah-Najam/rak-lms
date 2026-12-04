@@ -7,6 +7,7 @@ import api from '../api';
 import Pagination from '../components/Pagination';
 import { CertificatePDF } from '../components/CertificateTemplate';
 import { formatCertDate, safeFileName } from '../utils/certificateUtils';
+import { useExpiringTrainings } from '../context/ExpiringTrainingsContext';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -62,9 +63,19 @@ const [uploadingMaterials, setUploadingMaterials] = useState(false);
     endDate: '', type: 'External', status: 'Pending',
     tableOfContents: '', maxLearners: '', trainer: '',
     po: '', pr: '', venue: '', stars: 0, trainingType: 'Developmental',
+    certExpires: false, expiryDate: '', expiryAlert: false, alertDays: 60,
   };
   const [form,     setForm]     = useState(emptyForm);
   const [editForm, setEditForm] = useState(emptyForm);
+
+  const { courseSearch, setCourseSearch, refresh: refreshExpiring } = useExpiringTrainings();
+
+  useEffect(() => {
+    if (!courseSearch) return;
+    setSearchTitle(courseSearch);
+    setCurrentPage(1);
+    setCourseSearch('');
+  }, [courseSearch, setCourseSearch]);
 
   useEffect(() => {
     loadCourses();
@@ -354,6 +365,8 @@ const fmtFileSize = (bytes) => {
 
   const handleSave = async () => {
     if (!form.title) { alert('Course title is required.'); return; }
+    const expiryError = checkExpiry(form);
+    if (expiryError) { alert(expiryError); return; }
     try {
       const newCourse = await api.addCourse({
         title: form.title, description: form.description, institute: form.institute,
@@ -364,14 +377,17 @@ const fmtFileSize = (bytes) => {
         type: form.type, status: form.status, max_learners: +form.maxLearners || null,
         po_number: form.po, pr_number: form.pr, table_of_contents: form.tableOfContents,
         stars: +form.stars || 0, training_type: form.trainingType,
+        ...expiryPayload(form),
       });
-      if (newCourse.id) { loadCourses(); setForm(emptyForm); setShowAdd(false); }
+      if (newCourse.id) { loadCourses(); refreshExpiring(); setForm(emptyForm); setShowAdd(false); }
       else alert(newCourse.error || 'Could not save course.');
     } catch (err) { alert('Error connecting to server.'); }
   };
 
   const handleEditSave = async () => {
     if (!editForm.title) { alert('Course title is required.'); return; }
+    const expiryError = checkExpiry(editForm);
+    if (expiryError) { alert(expiryError); return; }
     try {
       const updated = await api.updateCourse(editCourse.id, {
         title: editForm.title, description: editForm.description, institute: editForm.institute,
@@ -382,8 +398,9 @@ const fmtFileSize = (bytes) => {
         type: editForm.type, status: editForm.status, max_learners: +editForm.maxLearners || null,
         po_number: editForm.po, pr_number: editForm.pr, table_of_contents: editForm.tableOfContents,
         stars: +editForm.stars || 0, training_type: editForm.trainingType,
+        ...expiryPayload(editForm),
       });
-      if (updated.id) { loadCourses(); setEditCourse(null); }
+      if (updated.id) { loadCourses(); refreshExpiring(); setEditCourse(null); }
       else alert(updated.error || 'Could not update course.');
     } catch (err) { alert('Error connecting to server.'); }
   };
@@ -401,13 +418,15 @@ const fmtFileSize = (bytes) => {
       trainer: course.trainer_name || '', po: course.po_number || '',
       pr: course.pr_number || '', venue: course.venue || '',
       stars: course.stars || 0, trainingType: course.training_type || 'Developmental',
+      certExpires: Boolean(course.certificate_expiry_date), expiryDate: course.certificate_expiry_date || '',
+      expiryAlert: Boolean(course.expiry_alert), alertDays: course.expiry_alert_days || 60,
     });
     setEditCourse(course);
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this course?')) return;
-    try { await api.deleteCourse(id); loadCourses(); }
+    try { await api.deleteCourse(id); loadCourses(); refreshExpiring(); }
     catch (err) { alert('Error deleting course.'); }
   };
 
@@ -1437,6 +1456,7 @@ function CourseForm({ f, setF, trainers }) {
       <div style={{ marginBottom: '14px' }}>
         <F label="Training Classification *" value={f.trainingType} onChange={v => setF({...f, trainingType: v})} type="select" options={['Developmental', 'Mandatory']} />
       </div>
+      {f.trainingType === 'Mandatory' && <ExpirySection f={f} setF={setF} />}
       <div style={styles.formGrid}>
         <F label="Duration (Days)"       value={f.duration}       onChange={v => setF({...f, duration: v})}       placeholder="e.g. 3"     type="number" />
         <F label="Institute"             value={f.institute}      onChange={v => setF({...f, institute: v})}      placeholder="e.g. RERA Academy" />
@@ -1473,6 +1493,97 @@ function CourseForm({ f, setF, trainers }) {
   );
 }
 
+const ALERT_OPTIONS = [
+  { label: '30 days before', value: 30 },
+  { label: '60 days (2 months) before', value: 60 },
+  { label: '90 days (3 months) before', value: 90 },
+];
+
+const usesExpiry = (f) => f.trainingType === 'Mandatory' && f.certExpires;
+
+const checkExpiry = (f) => {
+  if (!usesExpiry(f)) return null;
+  if (!f.expiryDate) return 'Enter the certificate expiry date, or turn off "Certificate expires".';
+  const courseEnd = f.endDate || f.startDate;
+  if (courseEnd && f.expiryDate <= courseEnd) return 'The certificate expiry date must be after the course end date.';
+  return null;
+};
+
+const expiryPayload = (f) => usesExpiry(f)
+  ? { certificate_expiry_date: f.expiryDate, expiry_alert: f.expiryAlert, expiry_alert_days: f.expiryAlert ? +f.alertDays : null }
+  : { certificate_expiry_date: null, expiry_alert: false, expiry_alert_days: null };
+
+function Toggle({ checked, onChange, label, hint }) {
+  return (
+    <div style={styles.toggleRow}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={() => onChange(!checked)}
+        style={{ ...styles.toggleTrack, background: checked ? '#051c2c' : '#d4d9dd' }}
+      >
+        <span style={{ ...styles.toggleKnob, transform: checked ? 'translateX(18px)' : 'translateX(0)' }} />
+      </button>
+      <div>
+        <div style={styles.toggleLabel}>{label}</div>
+        {hint && <div style={styles.toggleHint}>{hint}</div>}
+      </div>
+    </div>
+  );
+}
+
+function ExpirySection({ f, setF }) {
+  const minDate = f.endDate || f.startDate || '';
+  return (
+    <div style={styles.expiryBox}>
+      <div style={styles.expiryTitle}>Certificate expiry</div>
+      <Toggle
+        checked={f.certExpires}
+        onChange={v => setF({ ...f, certExpires: v, ...(v ? {} : { expiryDate: '', expiryAlert: false }) })}
+        label="Certificate expires"
+        hint="Turn on for trainings that must be repeated, e.g. First Aid or Fire Safety."
+      />
+      {f.certExpires && (
+        <>
+          <div style={{ ...styles.formGrid, marginTop: '12px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <label htmlFor="course-expiry-date" style={styles.expiryLabel}>Expiry Date *</label>
+              <input
+                id="course-expiry-date"
+                type="date"
+                min={minDate}
+                value={f.expiryDate}
+                onChange={e => setF({ ...f, expiryDate: e.target.value })}
+                style={styles.expiryInput}
+              />
+            </div>
+          </div>
+          <div style={{ marginTop: '14px' }}>
+            <Toggle
+              checked={f.expiryAlert}
+              onChange={v => setF({ ...f, expiryAlert: v })}
+              label="Alert me before expiry"
+              hint="You will see it on the bell and the dashboard, and by email once email is set up."
+            />
+          </div>
+          {f.expiryAlert && (
+            <div style={{ ...styles.formGrid, marginTop: '12px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label htmlFor="course-alert-days" style={styles.expiryLabel}>Alert me</label>
+                <select id="course-alert-days" value={f.alertDays} onChange={e => setF({ ...f, alertDays: +e.target.value })} style={styles.expiryInput}>
+                  {ALERT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function F({ label, value, onChange, placeholder, type = 'text', options = [] }) {
   const inputStyle = { width: '100%', padding: '9px 12px', border: '1.5px solid #e8ecf0', borderRadius: '8px', fontSize: '13px', outline: 'none', background: '#f8f9fa', color: '#051c2c', fontFamily: 'Inter, sans-serif' };
   return (
@@ -1491,6 +1602,15 @@ function F({ label, value, onChange, placeholder, type = 'text', options = [] })
 }
 
 const styles = {
+  expiryBox:            { marginBottom: '14px', padding: '16px', background: '#fffdf8', borderRadius: '10px', border: '1px solid #f1e3c4' },
+  expiryTitle:          { fontSize: '11px', fontWeight: '700', color: '#a16207', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px' },
+  expiryLabel:          { fontSize: '11px', fontWeight: '700', color: '#5a6878', textTransform: 'uppercase', letterSpacing: '0.5px' },
+  expiryInput:          { width: '100%', padding: '9px 12px', border: '1.5px solid #e8ecf0', borderRadius: '8px', fontSize: '13px', outline: 'none', background: '#ffffff', color: '#051c2c', fontFamily: 'Inter, sans-serif', boxSizing: 'border-box' },
+  toggleRow:            { display: 'flex', alignItems: 'flex-start', gap: '12px' },
+  toggleTrack:          { position: 'relative', width: '40px', height: '22px', borderRadius: '11px', border: 'none', cursor: 'pointer', padding: 0, flexShrink: 0, transition: 'background 0.15s' },
+  toggleKnob:           { position: 'absolute', top: '3px', left: '3px', width: '16px', height: '16px', borderRadius: '50%', background: '#ffffff', transition: 'transform 0.15s', boxShadow: '0 1px 2px rgba(0,0,0,0.2)' },
+  toggleLabel:          { fontSize: '13px', fontWeight: '600', color: '#051c2c' },
+  toggleHint:           { fontSize: '11.5px', color: '#5a6878', marginTop: '2px', lineHeight: 1.4 },
   page:                 { padding: '30px', minHeight: '100vh', background: '#f2f4f6', fontFamily: 'Inter, sans-serif' },
   hodBanner:            { background: '#fef9c3', border: '1px solid #fde68a', color: '#92400e', padding: '10px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: '500', marginBottom: '16px' },
   statGrid:             { display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '14px', marginBottom: '20px' },

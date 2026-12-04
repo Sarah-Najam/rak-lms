@@ -12,6 +12,7 @@ import CoursesPage     from './pages/CoursesPage';
 import DepartmentsPage from './pages/DepartmentsPage';
 import TrainingProvidersPage from './pages/TrainingProvidersPage';
 import { TrainingRequestsProvider, useTrainingRequests } from './context/TrainingRequestsContext';
+import { ExpiringTrainingsProvider } from './context/ExpiringTrainingsContext';
 import CalendarPage    from './pages/CalendarPage';
 import ReportsPage     from './pages/ReportsPage';
 import SettingsPage    from './pages/SettingsPage';
@@ -224,26 +225,28 @@ React.useEffect(() => {
   // ── Logged in ──
   return (
     <TrainingRequestsProvider user={currentUser}>
-      <PendingRequestOpener onNavigate={navigateTo} />
-      <div style={{ display: 'flex', height: '100vh', fontFamily: 'Inter, sans-serif' }}>
-        <Sidebar
-          activePage={activePage}
-          onNavigate={navigateTo}
-          user={currentUser}
-          onLogout={handleLogout}
-        />
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <Topbar
-            title={pageTitles[activePage] || 'Dashboard'}
-            user={currentUser}
+      <ExpiringTrainingsProvider user={currentUser}>
+        <PendingRequestOpener onNavigate={navigateTo} />
+        <div style={{ display: 'flex', height: '100vh', fontFamily: 'Inter, sans-serif' }}>
+          <Sidebar
+            activePage={activePage}
             onNavigate={navigateTo}
+            user={currentUser}
             onLogout={handleLogout}
           />
-          <div style={{ flex: 1, overflow: 'auto', background: '#f2f4f6' }}>
-            {renderPage()}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <Topbar
+              title={pageTitles[activePage] || 'Dashboard'}
+              user={currentUser}
+              onNavigate={navigateTo}
+              onLogout={handleLogout}
+            />
+            <div style={{ flex: 1, overflow: 'auto', background: '#f2f4f6' }}>
+              {renderPage()}
+            </div>
           </div>
         </div>
-      </div>
+      </ExpiringTrainingsProvider>
     </TrainingRequestsProvider>
   );
 }

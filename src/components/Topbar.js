@@ -16,6 +16,7 @@ import React, { useRef, useState } from 'react';
 import { FiBell, FiLogOut, FiSettings } from 'react-icons/fi';
 import api from '../api';
 import { useTrainingRequests } from '../context/TrainingRequestsContext';
+import { daysLeftText, formatExpiryDate, useExpiringTrainings } from '../context/ExpiringTrainingsContext';
 import { EVENT_LABELS } from './requests/requestUi';
 
 function Topbar({ title, user, onNavigate, onLogout }) {
@@ -28,6 +29,15 @@ function Topbar({ title, user, onNavigate, onLogout }) {
   const [notifications, setNotifications] = useState({ loading: false, error: false, courses: [] });
   const notificationButton = useRef(null);
   const { unread: unreadRequests, setFocusId } = useTrainingRequests();
+  const { alerts: expiryAlerts, markRead: markExpiryRead, setFocusId: setExpiryFocusId } = useExpiringTrainings();
+  const badgeCount = unreadRequests.length + expiryAlerts.length;
+
+  const openExpiry = (id) => {
+    setNotificationsOpen(false);
+    markExpiryRead(id);
+    onNavigate('dashboard');
+    setExpiryFocusId(id);
+  };
 
   const openRequest = (id) => {
     setNotificationsOpen(false);
@@ -105,9 +115,9 @@ function Topbar({ title, user, onNavigate, onLogout }) {
             onClick={toggleNotifications}
           >
             <FiBell size={18} aria-hidden="true" />
-            {unreadRequests.length > 0 && (
-              <span style={styles.bellBadge} aria-label={`${unreadRequests.length} training request updates`}>
-                {unreadRequests.length}
+            {badgeCount > 0 && (
+              <span style={styles.bellBadge} aria-label={`${badgeCount} new notifications`}>
+                {badgeCount}
               </span>
             )}
           </button>
@@ -124,6 +134,27 @@ function Topbar({ title, user, onNavigate, onLogout }) {
                           <strong style={{ display: 'block', color: '#051c2c' }}>{request.title}</strong>
                           <span style={{ color: '#526174' }}>
                             {request.last_by} {EVENT_LABELS[request.last_action] || 'updated this request'}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {expiryAlerts.length > 0 && (
+              <div style={styles.proposalSection}>
+                <h3 style={styles.notificationHeading}>Expiring trainings</h3>
+                <ul style={styles.notificationList}>
+                  {expiryAlerts.map(item => (
+                    <li key={item.id}>
+                      <button type="button" style={styles.proposalItem} onClick={() => openExpiry(item.id)}>
+                        <span style={{ ...styles.proposalDot, background: item.days_left < 0 ? '#b91c1c' : '#c8973a' }} />
+                        <span>
+                          <strong style={{ display: 'block', color: '#051c2c' }}>{item.title} (Mandatory)</strong>
+                          <span style={{ color: '#526174' }}>
+                            {item.days_left < 0 ? 'Expired on' : 'Expires on'} {formatExpiryDate(item.expiry_date)}
+                            {item.days_left >= 0 ? `, ${daysLeftText(item.days_left)}` : ''} · {item.attendees} attendee{item.attendees === 1 ? '' : 's'}
                           </span>
                         </span>
                       </button>

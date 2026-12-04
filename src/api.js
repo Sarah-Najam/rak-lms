@@ -44,6 +44,18 @@ forgotPassword: (email) =>
       headers: headers(),
     }).then(r => r.json().then(data => ({ ok: r.ok, ...data }))),
 
+  getExpiringTrainings: () =>
+    fetch(`${BASE_URL}/expiring-trainings`, { headers: headers() }).then(r => r.json()),
+
+  getExpiryAlerts: () =>
+    fetch(`${BASE_URL}/expiring-trainings/alerts`, { headers: headers() }).then(r => r.json()),
+
+  markExpiryAlertRead: (courseId) =>
+    fetch(`${BASE_URL}/expiring-trainings/${courseId}/read`, {
+      method: 'POST',
+      headers: headers(),
+    }).then(r => r.json()),
+
   getAccessLink: (userId) =>
     fetch(`${BASE_URL}/auth/users/${userId}/access-link`, {
       method: 'POST',
