@@ -14,6 +14,7 @@ function CompliancePage({ user }) {
   const [filterStatus,  setFilterStatus]  = useState('all'); // all | compliant | non-compliant
   const [searchName,    setSearchName]    = useState('');
   const [exporting,     setExporting]     = useState(false);
+  const [hoverDept,     setHoverDept]     = useState(null);
 
   useEffect(() => {
     loadCompliance(selectedYear);
@@ -100,17 +101,38 @@ function CompliancePage({ user }) {
     data.learnerCompliance.map(l => l.department).filter(Boolean)
   )].sort();
 
-  // Filter learners
-  const filteredLearners = data.learnerCompliance.filter(l => {
-    const matchDept   = !filterDept   || l.department === filterDept;
-    const matchStatus = filterStatus === 'all'
-      ? true
-      : filterStatus === 'compliant' ? l.compliant : !l.compliant;
-    const matchSearch = !searchName ||
-      l.name.toLowerCase().includes(searchName.toLowerCase()) ||
-      (l.emp_id || '').toLowerCase().includes(searchName.toLowerCase());
-    return matchDept && matchStatus && matchSearch;
-  });
+  const learners = data.learnerCompliance.map(withExpiry);
+  const deptExpiry = expiryByDepartment(learners, data.mandatoryCourses);
+  const expiringLearners = learners.filter(l => l.expiringCount > 0).length;
+  const expiredLearners  = learners.filter(l => l.expiredCount > 0).length;
+
+  const matchesStatus = (l) => {
+    if (filterStatus === 'compliant')     return l.compliant;
+    if (filterStatus === 'non-compliant') return !l.compliant;
+    if (filterStatus === 'expiring')      return l.expiringCount > 0;
+    if (filterStatus === 'expired')       return l.expiredCount > 0;
+    return true;
+  };
+
+  const filteredLearners = learners
+    .filter(l => {
+      const matchDept   = !filterDept || l.department === filterDept;
+      const matchSearch = !searchName ||
+        l.name.toLowerCase().includes(searchName.toLowerCase()) ||
+        (l.emp_id || '').toLowerCase().includes(searchName.toLowerCase());
+      return matchDept && matchesStatus(l) && matchSearch;
+    })
+    .sort((a, b) => {
+      const rank = (l) => (l.expiryFlag === 'expired' ? 0 : l.expiryFlag === 'expiring' ? 1 : 2);
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
+      if (rank(a) < 2) return a.soonestDays - b.soonestDays;
+      return 0;
+    });
+
+  const toggleDeptFilter = (name) => {
+    if (isHod) return;
+    setFilterDept(current => (current === name ? '' : name));
+  };
 
   const getCellColor = (status) => {
     if (status === 'attended')     return { bg: '#dcfce7', color: '#15803d', label: '✅' };
@@ -189,8 +211,24 @@ function CompliancePage({ user }) {
 
       {/* ── DEPARTMENT SUMMARY ── */}
       <div style={styles.deptGrid}>
-        {data.departmentSummary.map(dept => (
-          <div key={dept.name} style={styles.deptCard}>
+        {data.departmentSummary.map(dept => {
+          const info = deptExpiry[dept.name] || { expiring: 0, expired: 0, courses: [] };
+          const selected = filterDept === dept.name;
+          return (
+          <div
+            key={dept.name}
+            style={{ ...styles.deptCard, ...(isHod ? {} : { cursor: 'pointer' }), ...(selected ? styles.deptCardSelected : {}) }}
+            role={isHod ? undefined : 'button'}
+            tabIndex={0}
+            aria-pressed={isHod ? undefined : selected}
+            aria-label={`${dept.name}: ${dept.compliant} of ${dept.total} learners compliant`}
+            onMouseEnter={() => setHoverDept(dept.name)}
+            onMouseLeave={() => setHoverDept(null)}
+            onFocus={() => setHoverDept(dept.name)}
+            onBlur={() => setHoverDept(null)}
+            onClick={() => toggleDeptFilter(dept.name)}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleDeptFilter(dept.name); } }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
               <div style={{ fontSize: '13px', fontWeight: '700', color: '#051c2c', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {dept.name}
@@ -213,8 +251,43 @@ function CompliancePage({ user }) {
             <div style={{ fontSize: '11px', color: '#9baabb' }}>
               {dept.compliant} of {dept.total} learners compliant
             </div>
+            {(info.expiring > 0 || info.expired > 0) && (
+              <div style={styles.deptExpiryLine}>
+                {info.expiring > 0 && <span style={{ color: '#c2410c' }}>⚠ {info.expiring} expiring</span>}
+                {info.expiring > 0 && info.expired > 0 && <span style={{ color: '#9baabb' }}> · </span>}
+                {info.expired > 0 && <span style={{ color: '#7f1d1d' }}>⌛ {info.expired} expired</span>}
+              </div>
+            )}
+            {hoverDept === dept.name && (
+              <div style={styles.deptPopover} role="tooltip">
+                <div style={styles.popTitle}>{dept.name}</div>
+                <div style={styles.popGrid}>
+                  <span>Learners</span><strong>{dept.total}</strong>
+                  <span>Compliant</span><strong style={{ color: '#15803d' }}>{dept.compliant}</strong>
+                  <span>Non-compliant</span><strong style={{ color: '#991b1b' }}>{dept.total - dept.compliant}</strong>
+                  <span>Expiring soon</span><strong style={{ color: '#c2410c' }}>{info.expiring}</strong>
+                  <span>Expired</span><strong style={{ color: '#7f1d1d' }}>{info.expired}</strong>
+                </div>
+                {info.courses.length > 0 && (
+                  <div style={styles.popCourses}>
+                    {info.courses.map(c => (
+                      <div key={c.id} style={styles.popCourse}>
+                        <div style={{ fontWeight: 600, color: '#051c2c' }}>{c.title}</div>
+                        <div style={{ color: c.daysLeft < 0 ? '#7f1d1d' : '#c2410c' }}>
+                          {c.learners} learner{c.learners === 1 ? '' : 's'} · {c.daysLeft < 0 ? 'expired' : 'expires'} {formatExpiry(c.expiryDate)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {!isHod && (
+                  <div style={styles.popHint}>{selected ? 'Click to show all departments' : 'Click to show only this department'}</div>
+                )}
+              </div>
+            )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* ── FILTERS ── */}
@@ -239,6 +312,8 @@ function CompliancePage({ user }) {
             <option value="all">All Learners</option>
             <option value="compliant">✅ Compliant Only</option>
             <option value="non-compliant">❌ Non-Compliant Only</option>
+            <option value="expiring">⚠ Expiring Soon</option>
+            <option value="expired">⌛ Expired</option>
           </select>
           {(filterDept || filterStatus !== 'all' || searchName) && (
             <button onClick={() => { setFilterDept(''); setFilterStatus('all'); setSearchName(''); }} style={styles.clearBtn}>
@@ -250,6 +325,22 @@ function CompliancePage({ user }) {
           {filteredLearners.length} learner{filteredLearners.length !== 1 ? 's' : ''}
         </div>
       </div>
+
+      {(expiringLearners > 0 || expiredLearners > 0) && (
+        <div style={styles.expirySummary}>
+          {expiringLearners > 0 && (
+            <button type="button" style={{ ...styles.summaryChip, color: '#c2410c', background: '#ffedd5' }} onClick={() => setFilterStatus('expiring')}>
+              ⚠ {expiringLearners} learner{expiringLearners === 1 ? ' has a certificate' : 's have certificates'} expiring soon
+            </button>
+          )}
+          {expiredLearners > 0 && (
+            <button type="button" style={{ ...styles.summaryChip, color: '#ffffff', background: '#7f1d1d' }} onClick={() => setFilterStatus('expired')}>
+              ⌛ {expiredLearners} learner{expiredLearners === 1 ? ' has an expired certificate' : 's have expired certificates'}
+            </button>
+          )}
+          <span style={{ fontSize: '12px', color: '#9baabb' }}>Shown at the top of the table</span>
+        </div>
+      )}
 
       {/* ── COMPLIANCE TABLE ── */}
       {data.mandatoryCourses.length === 0 ? (
@@ -280,10 +371,12 @@ function CompliancePage({ user }) {
                 </tr>
               </thead>
               <tbody>
-                {filteredLearners.map(learner => (
-                  <tr key={learner.id} style={styles.tr}>
+                {filteredLearners.map(learner => {
+                  const rowBg = ROW_BG[learner.expiryFlag] || '#ffffff';
+                  return (
+                  <tr key={learner.id} style={{ ...styles.tr, background: rowBg }}>
                     {/* Learner name — sticky */}
-                    <td style={{ ...styles.td, position: 'sticky', left: 0, background: '#ffffff', zIndex: 1, borderRight: '1px solid #e8ecf0' }}>
+                    <td style={{ ...styles.td, position: 'sticky', left: 0, background: rowBg, zIndex: 1, borderRight: '1px solid #e8ecf0', boxShadow: ROW_BAR[learner.expiryFlag] || 'none' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <div style={styles.avatar}>
                           {learner.name.split(' ').slice(0,2).map(w => w[0]).join('')}
@@ -295,7 +388,7 @@ function CompliancePage({ user }) {
                       </div>
                     </td>
                     {/* Department — sticky */}
-                    <td style={{ ...styles.td, position: 'sticky', left: '180px', background: '#ffffff', zIndex: 1, borderRight: '1px solid #e8ecf0', fontSize: '12px', color: '#5a6878' }}>
+                    <td style={{ ...styles.td, position: 'sticky', left: '180px', background: rowBg, zIndex: 1, borderRight: '1px solid #e8ecf0', fontSize: '12px', color: '#5a6878' }}>
                       {learner.department || '—'}
                     </td>
                     {/* Compliance % */}
@@ -323,13 +416,19 @@ function CompliancePage({ user }) {
                             background: cell.bg, color: cell.color,
                             fontSize: '12px', fontWeight: '600',
                           }} title={statusTitle(cs)}>
-                            {cell.label}
+                            {cs.status === 'expiring' || cs.status === 'expired'
+                              ? `${cell.label} ${cs.status === 'expired' ? daysText(cs.daysLeft) : `Expires ${daysText(cs.daysLeft)}`}`
+                              : cell.label}
                           </span>
+                          {(cs.status === 'expiring' || cs.status === 'expired') && (
+                            <div style={{ fontSize: '10.5px', color: '#9baabb', marginTop: '3px' }}>{formatExpiry(cs.expiryDate)}</div>
+                          )}
                         </td>
                       );
                     })}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -372,6 +471,67 @@ function CompliancePage({ user }) {
 const formatExpiry = (value) =>
   value ? new Date(`${value}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
+const daysUntil = (value) => {
+  if (!value) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((new Date(`${value}T00:00:00`) - today) / 86400000);
+};
+
+const daysText = (days) => {
+  if (days === null) return '';
+  if (days < 0) return `Expired ${Math.abs(days)} day${days === -1 ? '' : 's'} ago`;
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days >= 28 && days <= 31) return 'in 1 month';
+  if (days > 31 && days % 30 <= 2) return `in ${Math.round(days / 30)} months`;
+  return `in ${days} days`;
+};
+
+const ROW_BG  = { expired: '#fef2f2', expiring: '#fff7ed' };
+const ROW_BAR = { expired: 'inset 4px 0 0 #b91c1c', expiring: 'inset 4px 0 0 #ea580c' };
+
+const withExpiry = (learner) => {
+  const courseStatus = learner.courseStatus.map(cs => ({ ...cs, daysLeft: daysUntil(cs.expiryDate) }));
+  const flagged = courseStatus.filter(cs => cs.status === 'expiring' || cs.status === 'expired');
+  const expiredCount = flagged.filter(cs => cs.status === 'expired').length;
+  return {
+    ...learner,
+    courseStatus,
+    expiredCount,
+    expiringCount: flagged.length - expiredCount,
+    expiryFlag: expiredCount > 0 ? 'expired' : flagged.length > 0 ? 'expiring' : null,
+    soonestDays: flagged.length > 0 ? Math.min(...flagged.map(cs => cs.daysLeft)) : Infinity,
+  };
+};
+
+const expiryByDepartment = (learners, courses) => {
+  const result = {};
+  learners.forEach(l => {
+    const dept = l.department || 'Unknown';
+    if (!result[dept]) result[dept] = { expiring: 0, expired: 0, byCourse: {} };
+    if (l.expiredCount > 0) result[dept].expired++;
+    if (l.expiringCount > 0) result[dept].expiring++;
+    l.courseStatus.forEach(cs => {
+      if (cs.status !== 'expiring' && cs.status !== 'expired') return;
+      result[dept].byCourse[cs.courseId] = (result[dept].byCourse[cs.courseId] || 0) + 1;
+    });
+  });
+  Object.values(result).forEach(info => {
+    info.courses = courses
+      .filter(c => info.byCourse[c.id])
+      .map(c => ({
+        id: c.id,
+        title: c.title,
+        learners: info.byCourse[c.id],
+        expiryDate: c.certificate_expiry_date,
+        daysLeft: daysUntil(c.certificate_expiry_date),
+      }))
+      .sort((a, b) => a.daysLeft - b.daysLeft);
+  });
+  return result;
+};
+
 const statusTitle = (cs) => {
   if (cs.status === 'attended') return 'Attended';
   if (cs.status === 'expiring') return `Attended · certificate expires on ${formatExpiry(cs.expiryDate)}`;
@@ -393,7 +553,17 @@ const styles = {
   statNum:        { fontSize: '28px', fontWeight: '800', color: '#ffffff', lineHeight: 1 },
   statLbl:        { fontSize: '12px', fontWeight: '600', color: 'rgba(255,255,255,0.8)' },
   deptGrid:       { display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px', marginBottom: '20px' },
-  deptCard:       { background: '#ffffff', borderRadius: '10px', border: '1px solid #e8ecf0', padding: '14px' },
+  deptCard:       { position: 'relative', background: '#ffffff', borderRadius: '10px', border: '1px solid #e8ecf0', padding: '14px', outline: 'none' },
+  deptCardSelected: { border: '1.5px solid #051c2c', boxShadow: '0 0 0 3px rgba(5,28,44,0.08)' },
+  deptExpiryLine: { fontSize: '11px', fontWeight: '600', marginTop: '6px' },
+  deptPopover:    { position: 'absolute', top: 'calc(100% + 8px)', left: 0, zIndex: 30, width: '260px', background: '#ffffff', border: '1px solid #e8ecf0', borderRadius: '10px', boxShadow: '0 12px 32px rgba(5,28,44,0.18)', padding: '14px', cursor: 'default' },
+  popTitle:       { fontSize: '13px', fontWeight: '700', color: '#051c2c', marginBottom: '10px' },
+  popGrid:        { display: 'grid', gridTemplateColumns: '1fr auto', rowGap: '5px', fontSize: '12px', color: '#5a6878' },
+  popCourses:     { marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #e8ecf0', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '11.5px' },
+  popCourse:      { lineHeight: 1.4 },
+  popHint:        { marginTop: '10px', fontSize: '10.5px', color: '#9baabb' },
+  expirySummary:  { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' },
+  summaryChip:    { border: 'none', borderRadius: '20px', padding: '6px 12px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', fontFamily: 'Inter, sans-serif' },
   controls:       { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' },
   searchWrap:     { display: 'flex', alignItems: 'center', background: '#ffffff', border: '1.5px solid #e8ecf0', borderRadius: '8px', padding: '0 12px', gap: '6px' },
   searchInput:    { border: 'none', outline: 'none', fontSize: '13px', padding: '9px 0', width: '180px', fontFamily: 'Inter, sans-serif', background: 'transparent' },
