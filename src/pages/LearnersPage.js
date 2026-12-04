@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../api';
 import Pagination from '../components/Pagination';
 import { formatHours, formatTotalHours } from '../utils/hours';
+import { TbGenderFemale, TbGenderMale } from 'react-icons/tb';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -181,7 +182,7 @@ function LearnersPage({ user }) {
     const matchId    = emp.toLowerCase().includes(searchId.toLowerCase());
     const matchEmail = email.toLowerCase().includes(searchEmail.toLowerCase());
     return matchTab && matchName && matchId && matchEmail;
-  });
+  }).sort((a, b) => (a.status === 'Active' ? 0 : 1) - (b.status === 'Active' ? 0 : 1));
 
   const paginated = filtered.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
@@ -338,45 +339,15 @@ function LearnersPage({ user }) {
         <MiniStatColor label="Attended"          value={enrollStats.attended} color="#051C2C" sub="completed training" />
       </div>
 
-      <div style={styles.genderRow}>
-        {activeTab === 'all' ? (
+      <div style={styles.statsRow}>
+        {activeTab === 'all' && (
           <>
-            <div style={{ ...styles.genderCard, background: '#051C2C' }}>
-              <div style={{ ...styles.genderTitle, color: '#ffffff' }}>Male and Female Learners</div>
-              <div style={styles.peopleRow}>
-                {Array.from({ length: Math.min(allMale.length, 8) }).map((_, i) => <PersonIcon key={'m'+i} color="#ffffff" />)}
-                {Array.from({ length: Math.min(allFemale.length, 8) }).map((_, i) => <PersonIcon key={'f'+i} color="#A5C8D2" />)}
-              </div>
-              <div style={styles.genderLegendLight}>
-                <span><span style={{ color: '#ffffff' }}>●</span> Male ({allMale.length})</span>
-                <span><span style={{ color: '#A5C8D2' }}>●</span> Female ({allFemale.length})</span>
-              </div>
-            </div>
-            <div style={{ ...styles.genderCard, background: '#AF5F46' }}>
-              <div style={{ ...styles.genderTitle, color: '#ffffff' }}>Emirati Male and Female Learners</div>
-              <div style={styles.peopleRow}>
-                {Array.from({ length: Math.min(emiratiMale.length, 8) }).map((_, i) => <PersonIcon key={'em'+i} color="#051C2C" />)}
-                {Array.from({ length: Math.min(emiratiFemale.length, 8) }).map((_, i) => <PersonIcon key={'ef'+i} color="#ffffff" />)}
-              </div>
-              <div style={styles.genderLegendLight}>
-                <span><span style={{ color: '#051C2C' }}>●</span> Male ({emiratiMale.length})</span>
-                <span><span style={{ color: '#ffffff' }}>●</span> Female ({emiratiFemale.length})</span>
-              </div>
-            </div>
+            <GenderStat label="Male Learners" count={allMale.length} total={allMale.length + allFemale.length} Icon={TbGenderMale} color="#051C2C" />
+            <GenderStat label="Female Learners" count={allFemale.length} total={allMale.length + allFemale.length} Icon={TbGenderFemale} color="#1f3a4d" />
           </>
-        ) : (
-          <div style={{ ...styles.genderCard, background: '#AF5F46', gridColumn: 'span 2' }}>
-            <div style={{ ...styles.genderTitle, color: '#ffffff' }}>Emirati Male and Female Learners</div>
-            <div style={styles.peopleRow}>
-              {Array.from({ length: Math.min(emiratiMale.length, 12) }).map((_, i) => <PersonIcon key={'em'+i} color="#051C2C" />)}
-              {Array.from({ length: Math.min(emiratiFemale.length, 12) }).map((_, i) => <PersonIcon key={'ef'+i} color="#ffffff" />)}
-            </div>
-            <div style={styles.genderLegendLight}>
-              <span><span style={{ color: '#051C2C' }}>●</span> Emirati Male ({emiratiMale.length})</span>
-              <span><span style={{ color: '#ffffff' }}>●</span> Emirati Female ({emiratiFemale.length})</span>
-            </div>
-          </div>
         )}
+        <GenderStat label="Emirati Male" count={emiratiMale.length} total={emiratiMale.length + emiratiFemale.length} Icon={TbGenderMale} color="#AF5F46" />
+        <GenderStat label="Emirati Female" count={emiratiFemale.length} total={emiratiMale.length + emiratiFemale.length} Icon={TbGenderFemale} color="#c27a63" />
       </div>
 
       <div style={styles.tableHeader}>
@@ -428,7 +399,7 @@ function LearnersPage({ user }) {
                   <tr key={learner.id} className="lms-action-row" style={styles.tr}>
                     <td style={styles.td}>{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}</td>
                     <td style={styles.td}><span style={styles.empId}>{learner.emp_id}</span></td>
-                    <td style={{ ...styles.td, minWidth: '180px' }}>
+                    <td style={{ ...styles.td, minWidth: '240px' }}>
                       <div style={styles.nameCell}>
                         <div style={styles.avatar}>
                           {learner.profile_photo
@@ -934,12 +905,15 @@ function LearnersPage({ user }) {
   );
 }
 
-function PersonIcon({ color }) {
+function GenderStat({ label, count, total, Icon, color }) {
+  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
   return (
-    <svg width="22" height="32" viewBox="0 0 22 32" fill={color}>
-      <circle cx="11" cy="8" r="6" />
-      <path d="M1 30 C1 20 21 20 21 30" />
-    </svg>
+    <div style={{ ...styles.miniStat, background: color, position: 'relative' }}>
+      <Icon size={22} aria-hidden="true" style={styles.genderIcon} />
+      <div style={{ ...styles.miniStatLabel, color: 'rgba(255,255,255,0.75)' }}>{label}</div>
+      <div style={{ ...styles.miniStatValue, color: '#ffffff' }}>{count}</div>
+      <div style={{ ...styles.miniStatSub, color: 'rgba(255,255,255,0.75)' }}>{pct}% of {label.startsWith('Emirati') ? 'Emirati learners' : 'learners'}</div>
+    </div>
   );
 }
 
@@ -981,11 +955,7 @@ const styles = {
   miniStatLabel:     { fontSize: '11px', fontWeight: '500', marginBottom: '6px' },
   miniStatValue:     { fontSize: '28px', fontWeight: '800', lineHeight: 1 },
   miniStatSub:       { fontSize: '10px', marginTop: '4px' },
-  genderRow:         { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' },
-  genderCard:        { borderRadius: '10px', padding: '16px' },
-  genderTitle:       { fontSize: '12px', fontWeight: '600', marginBottom: '10px' },
-  peopleRow:         { display: 'flex', flexWrap: 'wrap', gap: '4px', marginBottom: '8px' },
-  genderLegendLight: { display: 'flex', gap: '16px', fontSize: '11px', color: 'rgba(255,255,255,0.85)' },
+  genderIcon:        { position: 'absolute', top: '14px', right: '14px', color: 'rgba(255,255,255,0.55)' },
   tableHeader:       { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' },
   tableTitle:        { fontSize: '18px', fontWeight: '700', color: '#051c2c' },
   tableControls:     { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' },
@@ -1002,7 +972,7 @@ const styles = {
   empId:             { fontFamily: 'monospace', fontSize: '12px', color: '#5a6878' },
   nameCell:          { display: 'flex', alignItems: 'center', gap: '8px' },
   avatar:            { width: '30px', height: '30px', borderRadius: '50%', background: '#051c2c', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: '700', flexShrink: 0, overflow: 'hidden' },
-  learnerNameBtn:    { background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: '600', color: '#051c2c', padding: 0, fontFamily: 'Inter, sans-serif', textDecoration: 'underline', textDecorationColor: '#e8ecf0' },
+  learnerNameBtn:    { background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: '600', color: '#051c2c', padding: 0, textAlign: 'left', lineHeight: 1.4, fontFamily: 'Inter, sans-serif', textDecoration: 'underline', textDecorationColor: '#e8ecf0' },
   activeTick:        { background: '#16a34a', color: '#fff', borderRadius: '50%', width: '15px', height: '15px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px' },
   actionBtn:         { background: '#051c2c', border: 'none', borderRadius: '6px', padding: '5px 8px', cursor: 'pointer', fontSize: '13px' },
   actionMenu:        { position: 'absolute', right: '50px', top: '8px', background: '#ffffff', border: '1px solid #e8ecf0', borderRadius: '8px', boxShadow: '0 4px 20px rgba(5,28,44,0.15)', zIndex: 10, overflow: 'hidden', minWidth: '190px' },
