@@ -495,33 +495,77 @@ deleteCourseMaterial: (materialId) =>
       headers: headers(),
     }).then(r => r.json()),
 
-  // ── TRAINING PROPOSALS ────────────────────────────────────
-  getProposals: () =>
-    fetch(`${BASE_URL}/proposals`, { headers: headers() }).then(r => r.json()),
+  // ── TRAINING REQUESTS ─────────────────────────────────────
+  getTrainingRequests: () =>
+    fetch(`${BASE_URL}/training-requests`, { headers: headers() }).then(r => r.json()),
 
-  getUnreadProposals: () =>
-    fetch(`${BASE_URL}/proposals/unread`, { headers: headers() }).then(r => r.json()),
+  getUnreadTrainingRequests: () =>
+    fetch(`${BASE_URL}/training-requests/unread`, { headers: headers() }).then(r => r.json()),
 
-  getProposal: (id) =>
-    fetch(`${BASE_URL}/proposals/${id}`, { headers: headers() }).then(r => r.json()),
+  getTrainingRequest: (id) =>
+    fetch(`${BASE_URL}/training-requests/${id}`, { headers: headers() }).then(r => r.json()),
 
-  sendProposal: (data) =>
-    fetch(`${BASE_URL}/proposals`, {
+  createTrainingRequest: (data) =>
+    fetch(`${BASE_URL}/training-requests`, {
       method: 'POST',
       headers: headers(),
       body: JSON.stringify(data),
     }).then(r => r.json()),
 
-  respondToProposal: (id, data) =>
-    fetch(`${BASE_URL}/proposals/${id}/respond`, {
+  markTrainingRequestRead: (id) =>
+    fetch(`${BASE_URL}/training-requests/${id}/read`, {
+      method: 'POST',
+      headers: headers(),
+    }).then(r => r.json()),
+
+  trainingRequestAction: (id, action, data = {}) =>
+    fetch(`${BASE_URL}/training-requests/${id}/${action}`, {
       method: 'POST',
       headers: headers(),
       body: JSON.stringify(data),
     }).then(r => r.json()),
 
-  markProposalRead: (id) =>
-    fetch(`${BASE_URL}/proposals/${id}/read`, {
+  respondToSharedProposal: (requestId, shareId, data) =>
+    fetch(`${BASE_URL}/training-requests/${requestId}/proposals/${shareId}/respond`, {
       method: 'POST',
+      headers: headers(),
+      body: JSON.stringify(data),
+    }).then(r => r.json()),
+
+  updateSharedProposal: (requestId, shareId, data) =>
+    fetch(`${BASE_URL}/training-requests/${requestId}/proposals/${shareId}/update`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify(data),
+    }).then(r => r.json()),
+
+  // ── PROPOSAL LIBRARY ──────────────────────────────────────
+  getProposalDocuments: () =>
+    fetch(`${BASE_URL}/proposal-documents`, { headers: headers() }).then(r => r.json()),
+
+  uploadProposalDocument: (file, details) => {
+    const form = new FormData();
+    form.append('file', file);
+    Object.entries(details).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') form.append(key, value);
+    });
+    return fetch(`${BASE_URL}/proposal-documents`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${getToken()}` },
+      body: form,
+    }).then(r => r.json());
+  },
+
+  updateProposalDocument: (id, data) =>
+    fetch(`${BASE_URL}/proposal-documents/${id}`, {
+      method: 'PUT',
+      headers: headers(),
+      body: JSON.stringify(data),
+    }).then(r => r.json()),
+
+  archiveProposalDocument: (id) =>
+    fetch(`${BASE_URL}/proposal-documents/${id}`, {
+      method: 'DELETE',
       headers: headers(),
     }).then(r => r.json()),
 };

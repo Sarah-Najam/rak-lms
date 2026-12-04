@@ -11,7 +11,7 @@ import LearnersPage    from './pages/LearnersPage';
 import CoursesPage     from './pages/CoursesPage';
 import DepartmentsPage from './pages/DepartmentsPage';
 import TrainingProvidersPage from './pages/TrainingProvidersPage';
-import { ProposalsProvider, useProposals } from './context/ProposalsContext';
+import { TrainingRequestsProvider, useTrainingRequests } from './context/TrainingRequestsContext';
 import CalendarPage    from './pages/CalendarPage';
 import ReportsPage     from './pages/ReportsPage';
 import SettingsPage    from './pages/SettingsPage';
@@ -20,23 +20,23 @@ import SetPasswordPage from './pages/SetPasswordPage';
 
 // Pages HOD is NOT allowed to access
 const HOD_BLOCKED_PAGES = ['departments', 'calendar', 'settings', 'audit'];
-const PENDING_PROPOSAL_KEY = 'pendingProposal';
+const PENDING_REQUEST_KEY = 'pendingTrainingRequest';
 
-const linkedProposal = new URLSearchParams(window.location.search).get('proposal');
-if (linkedProposal) {
-  sessionStorage.setItem(PENDING_PROPOSAL_KEY, linkedProposal);
+const linkedRequest = new URLSearchParams(window.location.search).get('request');
+if (linkedRequest) {
+  sessionStorage.setItem(PENDING_REQUEST_KEY, linkedRequest);
   window.history.replaceState(null, '', window.location.pathname);
 }
 
-function PendingProposalOpener({ onNavigate }) {
-  const { loading, setFocusId } = useProposals();
+function PendingRequestOpener({ onNavigate }) {
+  const { loading, setFocusId } = useTrainingRequests();
   React.useEffect(() => {
     if (loading) return;
-    const pending = Number(sessionStorage.getItem(PENDING_PROPOSAL_KEY));
-    sessionStorage.removeItem(PENDING_PROPOSAL_KEY);
+    const pending = Number(sessionStorage.getItem(PENDING_REQUEST_KEY));
+    sessionStorage.removeItem(PENDING_REQUEST_KEY);
     if (!pending) return;
+    onNavigate('dashboard');
     setFocusId(pending);
-    onNavigate('providers');
   }, [loading, setFocusId, onNavigate]);
   return null;
 }
@@ -204,8 +204,8 @@ React.useEffect(() => {
 
   // ── Logged in ──
   return (
-    <ProposalsProvider user={currentUser}>
-      <PendingProposalOpener onNavigate={navigateTo} />
+    <TrainingRequestsProvider user={currentUser}>
+      <PendingRequestOpener onNavigate={navigateTo} />
       <div style={{ display: 'flex', height: '100vh', fontFamily: 'Inter, sans-serif' }}>
         <Sidebar
           activePage={activePage}
@@ -225,7 +225,7 @@ React.useEffect(() => {
           </div>
         </div>
       </div>
-    </ProposalsProvider>
+    </TrainingRequestsProvider>
   );
 }
 

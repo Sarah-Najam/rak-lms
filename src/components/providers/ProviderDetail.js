@@ -1,15 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FiArchive, FiArrowLeft, FiEdit2, FiGlobe, FiMail, FiPhone, FiPlus, FiSend, FiStar, FiUser, FiX } from 'react-icons/fi';
+import { FiArchive, FiArrowLeft, FiEdit2, FiGlobe, FiMail, FiPhone, FiPlus, FiStar, FiUser, FiX } from 'react-icons/fi';
 import api from '../../api';
-import { OPEN_STATUSES, useProposals } from '../../context/ProposalsContext';
+import { useTrainingRequests } from '../../context/TrainingRequestsContext';
 import ProviderFormModal, { CatalogueCourseModal, TrainerFormModal } from './ProviderFormModal';
 import {
   Chip, LoadingBlock, Modal, Monogram, Notice, PersonAvatar, RakBadge,
   accentFor, colors, formatDate, formatDays, formatFee, formatRating, providerMark, ui,
 } from './ui';
 
-function ProviderDetail({ providerId, onBack, onSendProposal, onOpenProposal }) {
-  const { proposals, isHod, isAdmin, setToast } = useProposals();
+function ProviderDetail({ providerId, onBack }) {
+  const { isAdmin, setToast } = useTrainingRequests();
   const [provider, setProvider] = useState(null);
   const [error,    setError]    = useState('');
   const [editing,  setEditing]  = useState(null);
@@ -39,8 +39,6 @@ function ProviderDetail({ providerId, onBack, onSendProposal, onOpenProposal }) 
   if (!provider) return <LoadingBlock text="Loading provider…" />;
 
   const accent = accentFor(provider.id);
-  const openProposals = proposals.filter(p => p.provider_id === provider.id && OPEN_STATUSES.includes(p.status));
-  const proposalsFor = (courseId) => openProposals.filter(p => p.provider_course_id === courseId);
 
   const rakTrainers   = provider.trainers.filter(t => Number(t.rak_sessions) > 0);
   const otherTrainers = provider.trainers.filter(t => Number(t.rak_sessions) === 0);
@@ -73,15 +71,11 @@ function ProviderDetail({ providerId, onBack, onSendProposal, onOpenProposal }) 
   };
 
   const courseTableProps = {
-    proposalsFor,
-    isHod,
     isAdmin,
-    onSend: courseId => onSendProposal(provider.id, courseId),
-    onOpenProposal,
     onEdit: course => setEditing({ type: 'course', item: course }),
     onArchive: course => setConfirm({
       title: 'Remove course from catalogue',
-      text: `"${course.title}" will no longer be offered for new proposals. Past courses and proposals keep their history.`,
+      text: `"${course.title}" will no longer appear in this provider's catalogue. Past courses keep their history.`,
       label: 'Remove course',
       done: 'Course removed from the catalogue.',
       action: () => api.archiveProviderCourse(provider.id, course.id),
@@ -103,19 +97,6 @@ function ProviderDetail({ providerId, onBack, onSendProposal, onOpenProposal }) 
   return (
     <div>
       <BackButton onBack={onBack} />
-
-      {isHod && openProposals.length > 0 && (
-        <div style={styles.hodBanner}>
-          <FiSend size={15} aria-hidden="true" />
-          <div style={{ flex: 1 }}>
-            <strong>{openProposals.length === 1 ? 'A course from this provider has' : `${openProposals.length} courses from this provider have`} been proposed to your department.</strong>
-            <div style={{ fontSize: '12px', marginTop: '2px', opacity: 0.85 }}>Look for the highlighted rows below, or open the proposal to respond.</div>
-          </div>
-          <button style={{ ...ui.primaryBtn, background: colors.copper }} onClick={() => onOpenProposal(openProposals[0].id)}>
-            Open proposal
-          </button>
-        </div>
-      )}
 
       <div style={styles.hero}>
         <div style={{ ...styles.heroBand, background: `linear-gradient(90deg, ${colors.navy} 0%, ${accent} 160%)` }} />
@@ -140,7 +121,7 @@ function ProviderDetail({ providerId, onBack, onSendProposal, onOpenProposal }) 
                   style={{ ...ui.dangerBtn, padding: '7px 14px', fontSize: '12px' }}
                   onClick={() => setConfirm({
                     title: 'Archive training provider',
-                    text: `${provider.name} will be hidden from the providers list. Past courses, proposals and history are kept.`,
+                    text: `${provider.name} will be hidden from the providers list. Past courses and history are kept.`,
                     label: 'Archive provider',
                     afterArchive: true,
                     action: () => api.archiveProvider(provider.id),
@@ -163,11 +144,6 @@ function ProviderDetail({ providerId, onBack, onSendProposal, onOpenProposal }) 
               </>
             ) : (
               <div style={{ fontSize: '12px', color: colors.faint }}>No contact details yet.</div>
-            )}
-            {isAdmin && provider.courses.length > 0 && (
-              <button style={{ ...ui.primaryBtn, width: '100%', justifyContent: 'center', marginTop: '12px' }} onClick={() => onSendProposal(provider.id)}>
-                <FiSend size={13} aria-hidden="true" /> Send proposal
-              </button>
             )}
           </div>
         </div>
@@ -356,8 +332,8 @@ function TrainerCard({ trainer, isAdmin, onEdit, onRemove }) {
   );
 }
 
-function CourseTable({ courses, showHistory, proposalsFor, isHod, isAdmin, onSend, onOpenProposal, onEdit, onArchive }) {
-  const headers = ['Course', 'Trainer', 'Duration', 'Format', 'Fee per person', ...(showHistory ? ['RAK history'] : []), ''];
+function CourseTable({ courses, showHistory, isAdmin, onEdit, onArchive }) {
+  const headers = ['Course', 'Trainer', 'Duration', 'Format', 'Fee per person', ...(showHistory ? ['RAK history'] : []), ...(isAdmin ? [''] : [])];
   return (
     <div style={{ border: `1px solid ${colors.border}`, borderRadius: '10px', overflow: 'hidden' }}>
       <div style={{ overflowX: 'auto' }}>
@@ -367,18 +343,11 @@ function CourseTable({ courses, showHistory, proposalsFor, isHod, isAdmin, onSen
           </thead>
           <tbody>
             {courses.map(course => {
-              const related = proposalsFor(course.id);
-              const proposedToMe = isHod && related.length > 0;
               return (
-                <tr key={course.id} className="tp-row" style={proposedToMe ? { background: '#fdf6ea' } : undefined}>
+                <tr key={course.id} className="tp-row">
                   <td style={{ ...ui.td, minWidth: '230px' }}>
                     <div style={{ fontWeight: '600' }}>{course.title}</div>
                     {course.category && <div style={{ fontSize: '11px', color: colors.faint, marginTop: '2px' }}>{course.category}</div>}
-                    {proposedToMe && (
-                      <div style={styles.proposedTag}>
-                        <FiSend size={10} aria-hidden="true" /> Proposed to your department by {related[0].sent_by_name}
-                      </div>
-                    )}
                   </td>
                   <td style={{ ...ui.td, fontSize: '12.5px', color: colors.muted }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
@@ -396,29 +365,12 @@ function CourseTable({ courses, showHistory, proposalsFor, isHod, isAdmin, onSen
                       </div>
                     </td>
                   )}
-                  <td style={{ ...ui.td, textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    {isHod && proposedToMe && (
-                      <button style={{ ...ui.primaryBtn, padding: '7px 14px', fontSize: '12px', background: colors.copper }} onClick={() => onOpenProposal(related[0].id)}>
-                        Review
-                      </button>
-                    )}
-                    {isAdmin && (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-                          <button style={{ ...ui.secondaryBtn, padding: '7px 14px', fontSize: '12px' }} onClick={() => onSend(course.id)}>
-                            <FiSend size={12} aria-hidden="true" /> Send proposal
-                          </button>
-                          {related.length > 0 && (
-                            <span style={{ fontSize: '10.5px', color: colors.muted }}>
-                              Open with {related.length} department{related.length === 1 ? '' : 's'}
-                            </span>
-                          )}
-                        </div>
-                        <IconButton label={`Edit ${course.title}`} onClick={() => onEdit(course)}><FiEdit2 size={13} /></IconButton>
-                        <IconButton label={`Remove ${course.title}`} onClick={() => onArchive(course)} danger><FiX size={14} /></IconButton>
-                      </div>
-                    )}
-                  </td>
+                  {isAdmin && (
+                    <td style={{ ...ui.td, textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <IconButton label={`Edit ${course.title}`} onClick={() => onEdit(course)}><FiEdit2 size={13} /></IconButton>
+                      <IconButton label={`Remove ${course.title}`} onClick={() => onArchive(course)} danger><FiX size={14} /></IconButton>
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -431,7 +383,6 @@ function CourseTable({ courses, showHistory, proposalsFor, isHod, isAdmin, onSen
 
 const styles = {
   back:          { display: 'inline-flex', alignItems: 'center', gap: '7px', background: 'none', border: 'none', color: colors.muted, fontSize: '13px', fontWeight: '600', cursor: 'pointer', padding: '0 0 14px', fontFamily: 'Inter, sans-serif' },
-  hodBanner:     { display: 'flex', alignItems: 'center', gap: '14px', background: '#fbefe9', border: '1px solid #f0d3c7', color: '#7a3b27', borderRadius: '12px', padding: '14px 18px', marginBottom: '16px', fontSize: '13px' },
   hero:          { position: 'relative', background: '#ffffff', border: `1px solid ${colors.border}`, borderRadius: '14px', overflow: 'hidden' },
   heroBand:      { height: '6px' },
   heroMain:      { display: 'flex', gap: '20px', padding: '22px 24px', alignItems: 'flex-start', flexWrap: 'wrap' },
@@ -448,7 +399,6 @@ const styles = {
   trainerCard:   { border: `1px solid ${colors.border}`, borderRadius: '12px', padding: '16px', background: '#ffffff' },
   trainerCardRak:{ border: '1px solid #f0dfbd', background: '#fffdf8' },
   trainerRak:    { display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 10px', whiteSpace: 'nowrap', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #f0dfbd', fontSize: '11.5px', color: '#8a6420' },
-  proposedTag:   { display: 'inline-flex', alignItems: 'center', gap: '5px', marginTop: '6px', background: colors.copper, color: '#ffffff', padding: '3px 9px', borderRadius: '20px', fontSize: '10.5px', fontWeight: '600' },
   iconBtn:       { background: 'none', border: 'none', cursor: 'pointer', padding: '6px', borderRadius: '6px', display: 'inline-flex', alignItems: 'center' },
 };
 

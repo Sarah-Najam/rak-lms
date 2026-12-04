@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { PROPOSAL_STATUS } from '../../context/ProposalsContext';
 
 export const colors = {
   navy: '#051c2c',
@@ -65,8 +64,8 @@ export const providerMark = (provider) => {
 export const initials = (name = '') =>
   name.replace(/^Dr\.\s*/, '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
-export function StatusPill({ status }) {
-  const meta = PROPOSAL_STATUS[status] || PROPOSAL_STATUS.sent;
+export function StatusPill({ status, map }) {
+  const meta = map[status] || { label: status, bg: '#f1f5f9', color: '#64748b' };
   return (
     <span style={{ background: meta.bg, color: meta.color, padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: '700', whiteSpace: 'nowrap' }}>
       {meta.label}
