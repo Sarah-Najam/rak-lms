@@ -181,7 +181,7 @@ function LearnersPage({ user }) {
     const matchId    = emp.toLowerCase().includes(searchId.toLowerCase());
     const matchEmail = email.toLowerCase().includes(searchEmail.toLowerCase());
     return matchTab && matchName && matchId && matchEmail;
-  });
+  }).sort((a, b) => (a.status === 'Active' ? 0 : 1) - (b.status === 'Active' ? 0 : 1));
 
   const paginated = filtered.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
@@ -428,7 +428,7 @@ function LearnersPage({ user }) {
                   <tr key={learner.id} className="lms-action-row" style={styles.tr}>
                     <td style={styles.td}>{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}</td>
                     <td style={styles.td}><span style={styles.empId}>{learner.emp_id}</span></td>
-                    <td style={{ ...styles.td, minWidth: '180px' }}>
+                    <td style={{ ...styles.td, minWidth: '240px' }}>
                       <div style={styles.nameCell}>
                         <div style={styles.avatar}>
                           {learner.profile_photo
@@ -1002,7 +1002,7 @@ const styles = {
   empId:             { fontFamily: 'monospace', fontSize: '12px', color: '#5a6878' },
   nameCell:          { display: 'flex', alignItems: 'center', gap: '8px' },
   avatar:            { width: '30px', height: '30px', borderRadius: '50%', background: '#051c2c', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: '700', flexShrink: 0, overflow: 'hidden' },
-  learnerNameBtn:    { background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: '600', color: '#051c2c', padding: 0, fontFamily: 'Inter, sans-serif', textDecoration: 'underline', textDecorationColor: '#e8ecf0' },
+  learnerNameBtn:    { background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: '600', color: '#051c2c', padding: 0, textAlign: 'left', lineHeight: 1.4, fontFamily: 'Inter, sans-serif', textDecoration: 'underline', textDecorationColor: '#e8ecf0' },
   activeTick:        { background: '#16a34a', color: '#fff', borderRadius: '50%', width: '15px', height: '15px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px' },
   actionBtn:         { background: '#051c2c', border: 'none', borderRadius: '6px', padding: '5px 8px', cursor: 'pointer', fontSize: '13px' },
   actionMenu:        { position: 'absolute', right: '50px', top: '8px', background: '#ffffff', border: '1px solid #e8ecf0', borderRadius: '8px', boxShadow: '0 4px 20px rgba(5,28,44,0.15)', zIndex: 10, overflow: 'hidden', minWidth: '190px' },
