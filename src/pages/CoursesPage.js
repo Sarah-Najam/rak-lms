@@ -1362,7 +1362,7 @@ const fmtFileSize = (bytes) => {
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontSize: '13px', color: '#5a6878', marginBottom: '20px', lineHeight: 1.6 }}>
                   Project or print this QR code during the training.<br />
-                  Learners scan it and enter their Employee ID to check in.
+                  Learners scan it and enter their work email to check in.
                 </div>
                 <div style={{ background: '#f8f9fa', border: '2px solid #e8ecf0', borderRadius: '12px', padding: '24px', display: 'inline-block', marginBottom: '16px' }}>
                   <QRCodeSVG
@@ -1411,7 +1411,7 @@ const fmtFileSize = (bytes) => {
                           <div class="url">${qrUrl}</div>
                           <div class="instructions">
                             📱 Scan this QR code with your phone camera<br><br>
-                            Then enter your <strong>Employee ID</strong> to record your attendance
+                            Then enter your <strong>work email</strong> to record your attendance
                           </div>
                         </body></html>
                       `);
