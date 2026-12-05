@@ -6,7 +6,7 @@ function CourseCheckinPage() {
   const [loading,    setLoading]    = useState(true);
   const [error,      setError]      = useState('');
   const [courseInfo, setCourseInfo] = useState(null);
-  const [empId,      setEmpId]      = useState('');
+  const [email,      setEmail]      = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [result,     setResult]     = useState(null);
 
@@ -35,11 +35,11 @@ function CourseCheckinPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!empId.trim()) return;
+    if (!email.trim()) return;
     setSubmitting(true);
     setError('');
     try {
-      const data = await api.submitCourseCheckin(courseId, empId.trim());
+      const data = await api.submitCourseCheckin(courseId, email.trim());
       if (data.message === 'success' || data.message === 'already_checked_in') {
         setResult(data);
       } else {
@@ -113,7 +113,12 @@ function CourseCheckinPage() {
           )}
 
           {/* Result */}
-          {result ? (
+          {courseInfo && !courseInfo.checkin_open && !result ? (
+            <div style={{ textAlign: 'center', padding: '12px 0' }}>
+              <div style={{ fontSize: '44px', marginBottom: '12px' }}>🕒</div>
+              <div style={{ fontSize: '15px', fontWeight: '700', color: '#051c2c' }}>{courseInfo.checkin_notice}</div>
+            </div>
+          ) : result ? (
             <div style={{ textAlign: 'center', padding: '20px 0' }}>
               {result.message === 'success' ? (
                 <>
@@ -131,7 +136,7 @@ function CourseCheckinPage() {
                     </div>
                   )}
                   <button
-                    onClick={() => { setResult(null); setEmpId(''); }}
+                    onClick={() => { setResult(null); setEmail(''); }}
                     style={{ ...styles.submitBtn, marginTop: '24px', background: '#f2f4f6', color: '#051c2c' }}
                   >
                     Check In Another Person
@@ -147,7 +152,7 @@ function CourseCheckinPage() {
                     {result.name} has already been marked as attended.
                   </div>
                   <button
-                    onClick={() => { setResult(null); setEmpId(''); }}
+                    onClick={() => { setResult(null); setEmail(''); }}
                     style={{ ...styles.submitBtn, background: '#f2f4f6', color: '#051c2c' }}
                   >
                     Check In Another Person
@@ -159,10 +164,10 @@ function CourseCheckinPage() {
             /* Check-in form */
             <>
               <div style={{ fontSize: '15px', fontWeight: '600', color: '#051c2c', marginBottom: '6px', marginTop: '8px' }}>
-                Enter Your Employee ID
+                Enter Your Work Email
               </div>
               <div style={{ fontSize: '13px', color: '#9baabb', marginBottom: '20px' }}>
-                Type your Employee ID (e.g. RAK-001) to record your attendance.
+                Type your official RAK Properties email to record your attendance.
               </div>
 
               {error && (
@@ -171,25 +176,28 @@ function CourseCheckinPage() {
 
               <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <input
-                  type="text"
-                  value={empId}
-                  onChange={e => setEmpId(e.target.value)}
-                  placeholder="e.g. RAK-001"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  aria-label="Work email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="name@rakproperties.ae"
                   required
                   autoFocus
                   style={styles.input}
                 />
                 <button
                   type="submit"
-                  disabled={submitting || !empId.trim()}
-                  style={{ ...styles.submitBtn, opacity: submitting || !empId.trim() ? 0.6 : 1 }}
+                  disabled={submitting || !email.trim()}
+                  style={{ ...styles.submitBtn, opacity: submitting || !email.trim() ? 0.6 : 1 }}
                 >
                   {submitting ? 'Checking in...' : 'Submit Check-In ✅'}
                 </button>
               </form>
 
               <div style={{ marginTop: '16px', padding: '10px 14px', background: '#f8f9fa', borderRadius: '8px', fontSize: '11px', color: '#9baabb', textAlign: 'center', border: '1px solid #e8ecf0' }}>
-                Your Employee ID can be found on your ID card or HR records
+                Use the email you use at work, ending in @rakproperties.ae
               </div>
             </>
           )}
@@ -208,7 +216,7 @@ const styles = {
   body:      { padding: '28px 32px' },
   courseBox: { background: '#f8f9fa', border: '1px solid #e8ecf0', borderRadius: '10px', padding: '16px', marginBottom: '24px' },
   errorBox:  { background: '#fee2e2', color: '#991b1b', padding: '10px 14px', borderRadius: '8px', fontSize: '13px', marginBottom: '12px', border: '1px solid #fca5a5' },
-  input:     { padding: '14px 16px', border: '1.5px solid #e8ecf0', borderRadius: '10px', fontSize: '16px', outline: 'none', background: '#f8f9fa', color: '#051c2c', fontFamily: 'Inter, sans-serif', textAlign: 'center', letterSpacing: '2px', textTransform: 'uppercase', width: '100%', boxSizing: 'border-box' },
+  input:     { padding: '14px 16px', border: '1.5px solid #e8ecf0', borderRadius: '10px', fontSize: '16px', outline: 'none', background: '#f8f9fa', color: '#051c2c', fontFamily: 'Inter, sans-serif', textAlign: 'center', width: '100%', boxSizing: 'border-box' },
   submitBtn: { padding: '14px', background: '#051c2c', color: '#ffffff', border: 'none', borderRadius: '10px', fontSize: '15px', fontWeight: '700', cursor: 'pointer', fontFamily: 'Inter, sans-serif' },
 };
 
