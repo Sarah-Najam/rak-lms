@@ -1394,7 +1394,7 @@ const fmtFileSize = (bytes) => {
                       const svgContent = svg ? svg.outerHTML : '';
                       const printWindow = window.open('', '_blank');
                       printWindow.document.write(`
-                        <html><head><title>QR Code — ${qrPopup.title}</title>
+                        <html><head><title>QR Code — ${escapeHtml(qrPopup.title)}</title>
                         <style>
                           body { font-family: Inter, sans-serif; text-align: center; padding: 60px 40px; background: white; color: #051c2c; }
                           h1 { font-size: 24px; margin-bottom: 8px; }
@@ -1406,9 +1406,9 @@ const fmtFileSize = (bytes) => {
                         </style></head>
                         <body>
                           <h1>Training Check-In</h1>
-                          <p>${qrPopup.title}</p>
+                          <p>${escapeHtml(qrPopup.title)}</p>
                           <div class="qr-wrap">${svgContent}</div>
-                          <div class="url">${qrUrl}</div>
+                          <div class="url">${escapeHtml(qrUrl)}</div>
                           <div class="instructions">
                             📱 Scan this QR code with your phone camera<br><br>
                             Then enter your <strong>work email</strong> to record your attendance
@@ -1493,6 +1493,13 @@ function CourseForm({ f, setF, trainers }) {
     </>
   );
 }
+
+const escapeHtml = (value) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
 
 const ALERT_OPTIONS = [
   { label: '30 days before', value: 30 },

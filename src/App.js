@@ -87,9 +87,9 @@ function App() {
       const response = await originalFetch(...args);
       if (response.status === 401 && !ended) {
         const data = await response.clone().json().catch(() => null);
-        if (data?.code === 'ACCESS_REMOVED') {
+        if (!ended && (data?.code === 'ACCESS_REMOVED' || data?.code === 'SESSION_ENDED')) {
           ended = true;
-          alert('Your access has been removed. Please contact your admin.');
+          alert(data.error);
           handleLogout();
         }
       }
