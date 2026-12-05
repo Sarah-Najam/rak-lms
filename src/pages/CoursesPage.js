@@ -347,10 +347,14 @@ const fmtFileSize = (bytes) => {
   const handleSendFeedback = async (course) => {
     const result = await api.sendFeedbackLinks(course.id);
     if (result.links && result.links.length > 0) {
-      const linkList = result.links.map(l => `${l.name}: ${l.url}`).join('\n\n');
+      const linkList = result.links.map(l => `${l.learner_name}: ${l.link}`).join('\n\n');
       alert(`✅ Feedback links generated for ${result.links.length} learners!\n\nLinks:\n\n${linkList}`);
+    } else if (result.links) {
+      alert((+course.attended_count || 0) > 0
+        ? 'Everyone who attended this course has already given feedback. No links were needed.'
+        : 'No learners have attended this course yet, so there is no one to ask for feedback.');
     } else {
-      alert(result.message || 'No attended learners pending feedback.');
+      alert(result.error || 'Could not create feedback links. Please try again.');
     }
   };
 
@@ -1148,9 +1152,13 @@ const fmtFileSize = (bytes) => {
                     onClick={async () => {
                       const result = await api.sendCheckinLinks(selected.id);
                       if (result.links && result.links.length > 0) {
-                        alert(`✅ Check-in links generated for ${result.links.length} learners!\n\n${result.links.map(l => `${l.name}: ${l.url}`).join('\n\n')}`);
+                        alert(`✅ Check-in links generated for ${result.links.length} learners!\n\n${result.links.map(l => `${l.learner_name}: ${l.link}`).join('\n\n')}`);
+                      } else if (result.links) {
+                        alert((+selected.enrolled_count || 0) > 0
+                          ? 'Everyone enrolled in this course has already checked in. No links were needed.'
+                          : 'No learners are enrolled in this course yet.');
                       } else {
-                        alert(result.message || 'No learners found.');
+                        alert(result.error || 'Could not create check-in links. Please try again.');
                       }
                     }}
                   >
